@@ -9,8 +9,8 @@
     {
       "name": "ticket-plan",
       "source": "./",
-      "description": "Explore, plan, refine and approve an implementation plan for a ticket: agents compare approaches with code evidence and external references; todos, caveats, impact, regression, QA and review notes, and a ticket summary.",
-      "version": "1.0.0",
+      "description": "Explore, plan, refine, approve and implement a ticket: agents compare approaches; todos, risks, QA and review notes; then a scoped implementation with an HTML report of coverage, diff and suggestions.",
+      "version": "1.1.0",
       "category": "development",
       "keywords": [
         "implementation-plan",
@@ -18,7 +18,9 @@
         "ticket",
         "refactor",
         "approach-comparison",
-        "multi-agent"
+        "multi-agent",
+        "implementation",
+        "code-report"
       ]
     }
   ]

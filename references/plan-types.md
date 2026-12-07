@@ -50,6 +50,8 @@ the agents compare them, are in [approach-options.md](approach-options.md).
 - Rollout: does it need a feature flag, a migration before the deploy, or a backfill? Put that in
   Caveats with the order to do it in.
 - Keep the first version small: list the extras the ticket hints at under Out of scope.
+- Tests: one for each acceptance criterion, including the unhappy paths, at the level the project
+  tests that layer (unit for the domain, request or integration for the API, component or E2E for the UI).
 
 ## task: a small, defined change
 
@@ -58,6 +60,8 @@ Config, a dependency bump, copy, a new field passed through, a small endpoint tw
 - A dependency bump: read the changelog between the two versions for breaking changes and
   deprecations, then find the call sites they affect.
 - Config or env vars: every environment that needs the value, and the default when it's missing.
+- Tests: even small changes get one: the new field round-trips, the endpoint returns it, the
+  bumped dependency's affected call sites still pass. `No test:` only for copy, docs or pure config.
 
 ## cleanup: removing code, flags or duplication
 
@@ -68,6 +72,8 @@ Config, a dependency bump, copy, a new field passed through, a small endpoint tw
 - Order the removal: stop the writes, then the reads, then drop the data (migrations last, and
   possibly in a later deploy).
 - Regression risk: anything external (API clients, reports, scheduled jobs) that might still call it.
+- Tests: remove the tests of the dead code with it, and keep or add tests that prove the live paths
+  around it still work (the callers that used to branch into it).
 
 ## Any type: exploring code you don't know
 

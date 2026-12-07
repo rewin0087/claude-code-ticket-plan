@@ -5,13 +5,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/docs-website-blue)](https://rewin0087.github.io/claude-code-ticket-plan/)
 
-**`/ticket-plan` is a skill and plugin for [Claude Code](https://claude.com/claude-code)** that turns a ticket into an **implementation plan** before anyone writes code. Give it the ticket number and the requirements. It learns the project's house rules, explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes `.plans/<ticket>-<goal>.md`. You shape the plan with feedback until it's right, then approve it.
+**`/ticket-plan` is a skill and plugin for [Claude Code](https://claude.com/claude-code)** that turns a ticket into an **implementation plan** before anyone writes code. Give it the ticket number and the requirements. It learns the project's house rules, explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes `.plans/<ticket>-<goal>.md`. You shape the plan with feedback until it's right, then approve it. Then `/ticket-plan implement` builds it, todo by todo, stopping to ask when the plan and the code disagree. It opens an HTML report of what was done: requirement coverage in percent, the diff with highlighted change blocks and line comments, and suggestions you can feed back into the plan.
 
 **Website:** https://rewin0087.github.io/claude-code-ticket-plan/
 
 - [Overview](#overview)
 - [Setup](#setup)
 - [How to use](#how-to-use)
+- [Implementing the plan](#implementing-the-plan)
 - [Samples](#samples)
 - [How it works](#how-it-works)
 - [Code layout](#code-layout)
@@ -21,21 +22,36 @@
 ```text
 /ticket-plan 482            explore the code, compare approaches, write the first draft   → v1 draft
 /ticket-plan refine 482     apply your feedback and '>>' comments, narrow it down         → v2, v3… refined
-/ticket-plan approve 482    final check, mark approved, copy the ticket summary           → approved
+/ticket-plan approve 482    final check, mark approved, copy the summary + ticket text    → approved
+/ticket-plan implement 482  build it todo by todo, halt on blockers, open the HTML report   → implemented
 ```
+
+Suggestions from the report go back into the plan: approve the ones you want, `refine` turns them
+into todos, then `approve` and `implement` again.
 
 Every step updates the same file, `.plans/<ticket>-<goal>.md`, and ends with a short summary in the chat.
 
-**What a plan contains:**
-- **Overview / problem**, **Cause / why** (with `path:line` evidence), **Requirements** as testable criteria, and **What the code does today**.
+**A plan has three parts:**
+
+| Part | For | What it is |
+|---|---|---|
+| **1 · Implementation plan** | Claude implements from it; developers and reviewers check it | The complete plan: a deep overview, the reasoning, the approach comparison, code snippets (the code today and a sketch of each change) and the **Evidence** behind every claim |
+| **2 · Ticket description** | The ticket body | A shorter version of Part 1: problem, cause, acceptance criteria, approach and why, the changes with files and tests, risks, QA, out of scope |
+| **3 · Summary** | The intro | The goal and the complete list of changes, in under ~200 words |
+
+`approve` copies Part 3 then Part 2, which together are the whole ticket body.
+
+**What Part 1 contains:**
+- **Overview / problem** (a deep overview), **Cause / why** (with `path:line` evidence), **Requirements** as testable criteria, and **What the code does today**.
+- **Evidence**: the proof, numbered E1, E2...: code excerpts at `path:line`, the commits that explain them, the tests that pin today's behaviour, and external references. The other sections cite them, and `implement` re-checks them before it edits.
 - **Approach options**: 2-4 competing approaches compared side by side. Each one has its design pattern and logic, evidence for and against from your code, external references, size, risk and a verdict. The section ends with the **Decision**.
-- **Approach**: the chosen option in full, and what is out of scope.
-- **Todos**: ordered, specific, tied to requirements, each naming the files it changes.
+- **Approach**: the chosen option in full, with a code outline, and what is out of scope.
+- **Todos**: ordered, specific, tied to requirements, each naming the files it changes **and the tests that prove it**, with a code sketch (today → after) for the non-trivial ones. Every requirement must be covered by a test, and approval is blocked until it is.
 - **Caveats**, **Other factors** (performance, security, i18n...), **Impact** and **Regression risk**.
 - **QA notes**, **Code review notes**, **Conventions to follow** and **Open questions**.
-- A short **Ticket summary** to paste into the GitLab or GitHub issue, and a **Revision log**.
+- Then Part 2 and Part 3, and a **Revision log**.
 
-![A plan written by /ticket-plan: front matter, overview, cause with file:line evidence, approach options with the decision, todos tied to requirements, a developer's >> comment, regression risk and the ticket summary](docs/images/plan-rendered.png)
+![A plan written by /ticket-plan: front matter, overview, cause with file:line evidence, approach options with the decision, todos tied to requirements, a developer's >> comment, regression risk and the summary](docs/images/plan-rendered.png)
 
 **What it does well:**
 - **Agents argue the approach; you decide.**
@@ -61,7 +77,15 @@ Every step updates the same file, `.plans/<ticket>-<goal>.md`, and ends with a s
   - features reuse the closest existing feature;
   - cleanups prove the code is dead before deleting it.
 - **It works on any stack:** Ruby, Python, JavaScript/TypeScript, Go, Rust, Java/Kotlin, C#, PHP, Elixir, Swift, Dart and more.
-- **It never touches your code.** It only writes inside `.plans/`. Nothing is committed, pushed or posted.
+- **It implements, carefully, when you ask.** Only `implement` changes code, and only what the approved todos say: the files they name plus minimal companions, which it logs. When the plan is wrong about the code, a todo needs an out-of-scope change, or tests fail outside a todo, it **halts and asks you**: refine the plan, adjust, skip the todo, or stop.
+- **The implementation report** opens in your browser:
+  - what was done, and each requirement's coverage (100%, partial with a percent and the reason, or not done);
+  - the diff with each **changed block** outlined (added, removed or changed) on top of line and word highlights, plus comments on the lines: risks, recommendations, suggestions, notes, praise;
+  - the tests: which test files changed, and any changed source file with no test change (a requirement marked done must cite its tests);
+  - the business logic before → after, and the history of the changed code (how it was, why, how it is now);
+  - the design and structure, verification results, caveats, other factors, edge cases, pitfalls and holes;
+  - suggestions you mark Apply or Skip, then copy as a ready-made `refine` command.
+- **Nothing is pushed or posted.** Plans live in `.plans/`. Code changes stay uncommitted unless you pass `--commit` to implement.
 
 ## Setup
 
@@ -118,13 +142,13 @@ It prints what the skill learns about your project (see [the sample](#the-projec
 ### 4. Permissions
 
 The skill pre-approves only what it needs:
-- its own two scripts, `scan.py` and `plan.py`;
+- its own scripts, `scan.py`, `plan.py` and `report.py`;
 - read-only git commands: `log`, `show`, `grep`, `ls-files`, `status`, `diff`, `branch`, `blame`;
 - `glab issue view` / `gh issue view`, to read the ticket;
 - reading files, and writing inside `.plans/`;
 - `WebSearch` and `WebFetch`, for external references and ticket URLs.
 
-Anything else asks you first.
+Anything else asks you first. That includes, in `implement`, editing your code and running your tests, unless your Claude Code permission settings already allow them.
 
 ## How to use
 
@@ -137,7 +161,10 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 | `/ticket-plan <ticket> --deep` | Up to 4 options and always a challenge round, for risky changes |
 | `/ticket-plan refine <ticket>` + feedback | Apply the feedback and the `>>` comments in the file, verify them, narrow the plan |
 | `/ticket-plan refine <ticket> compare` | Run the approach comparison again, for example after the scope changed |
-| `/ticket-plan approve <ticket>` | Final check, mark approved, show the plan, copy the ticket summary |
+| `/ticket-plan approve <ticket>` | Final check, mark approved, show the plan, copy Part 3 + Part 2 (the ticket body) |
+| `/ticket-plan implement <ticket>` | Build the approved plan, then open the implementation report |
+| `/ticket-plan implement <ticket> --commit` | The same, with one commit per todo in your team's commit style |
+| `/ticket-plan implement <ticket> --quick` | Skip the independent review agent at the end |
 | `/ticket-plan show <ticket>` | Status, options and the decision, with no changes |
 | `/ticket-plan list` | Every plan in `.plans/` |
 | `... -- <instructions>` | Extra instructions for any step, for example `-- focus on the API; the UI is another ticket` |
@@ -163,7 +190,7 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 
 | Write in the plan | What happens |
 |---|---|
-| `>> choose C` | C becomes the decision, and the Approach, Todos, risk sections, QA notes and ticket summary are rewritten to match |
+| `>> choose C` | C becomes the decision, and the Approach, Todos, risk sections, QA notes, and Parts 2 and 3 are rewritten to match |
 | `>> option: <your idea>` | Your idea becomes the next option, researched and scored like the others. It is never dropped silently |
 | `>> challenge B: <objection>` | The objection is checked against the code, and the answer is recorded under the option |
 | `>> pattern: ...`, or a comment on the logic | The chosen option's design and logic are reshaped, then the todos |
@@ -186,6 +213,42 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 - **Front matter:** `ticket`, `title`, `type`, `status` (draft → refined → approved), `version`, `branch` and the dates.
 - **Rules:** see [references/plan-format.md](references/plan-format.md) for the rules and a full example.
 - **In git:** the plans are plain Markdown. You can commit them and review them in a merge request, or keep them local; that's up to the team.
+
+## Implementing the plan
+
+```text
+/ticket-plan implement 482
+```
+
+1. **Start:** it checks the plan is approved, that you're on the plan's branch, and that the tree is clean before the first run. If not, it asks you. It records the base commit the report will diff against.
+2. **Each todo, in order:**
+   - re-read the code, then make the smallest change, in the house style;
+   - stay in scope;
+   - run the todo's tests and tick it in the plan.
+
+   A different but equivalent way of doing it is logged as a deviation.
+3. **Halts:** when the plan doesn't match the code, a requirement is ambiguous, or a fix needs out-of-scope changes, it records the blocker and asks you what to do. If you choose **refine**, it updates the plan, you approve it, and the run resumes.
+4. **Verify and review:**
+   - tests and linters;
+   - a self-review of the diff;
+   - one independent review agent, looking for holes and pitfalls;
+   - the git history of every changed block.
+5. **Report:** `.plans/reports/482-run1.html` opens in your browser, and the plan gets an **Implementation log** with the run, the halts, the report and its suggestions.
+
+![The implementation report: overview with 90% of requirements covered, todos done, files changed, and the requirements coverage table with done, partial and percent](docs/images/report-overview.png)
+
+![The report's diff: changed blocks outlined as added, removed or changed, word-level highlights, and risk, note and praise comments on the lines](docs/images/report-diff.png)
+
+**Applying suggestions:** mark them **Apply** or **Skip** in the report and click **Copy refine command**. Or tick them in the plan:
+
+```markdown
+**Suggestions from the report** (tick the ones to apply, then run `/ticket-plan refine 482`)
+
+- [x] S1 · Treat a non-numeric quantity as a line error (recommended · fix · effort low) — `shop/orders/create.py:23`
+- [ ] S2 · Find where the order form lives, to finish T5 (optional · docs · effort low)
+```
+
+`refine` turns each approved suggestion into a todo and marks it `→ T6`. Approval is blocked until every approved suggestion has a todo. Then `approve` and `implement` again: run 2 starts from the same base, so its report shows the whole change.
 
 ## Samples
 
@@ -264,12 +327,13 @@ The reply starts with **What changed**: what was applied, what was rejected and 
 ```text
 OK    every section present, todos well formed, nothing to fix
 STAMPED .plans/482-return-whole-order-with-every-line-error.md  v3 approved
-COPIED  ticket summary copied to the clipboard (pbcopy)
+COPIED  Summary + ticket description copied to the clipboard (pbcopy)
 ```
 
-The ticket summary, ready to paste into the issue:
+Part 3, the summary, which is the intro (Part 2, the ticket description, follows it in the clipboard):
 
 ```markdown
+**Goal:** every invalid line on an order shows its own error, and nothing the customer typed is lost.
 **Problem:** An order with several invalid lines shows only the first error, and the other lines lose their input.
 **Cause:** `Orders::Create` returns on the first invalid line, before the submitted lines are assigned to the order.
 **Approach:** Normalise → assign → validate every line → return the whole order on errors → price → total → save, the same shape as `Returns::Create`.
@@ -323,7 +387,8 @@ COMMITS  Conventional Commits 91%; types fix, feat, chore, refactor; median 46 c
    - Claude verifies the cited code, scores the options and decides.
 4. **`plan.py new`** creates the plan file with its front matter and a branch name. Claude writes the plan. **`plan.py check`** then verifies it: every section present, todos well formed, a valid decision, and no placeholders, local paths or secrets.
 5. **Refine:** `plan.py feedback` lists the `>>` comments and open questions. Claude verifies each one against the code and updates the plan. `plan.py stamp` bumps the version and logs the change.
-6. **Approve:** `plan.py approve` runs the approval check, marks the plan approved and copies the ticket summary.
+6. **Approve:** `plan.py approve` runs the approval check, marks the plan approved and copies Part 3 + Part 2.
+7. **Implement:** `plan.py start`, `tick`, `halt`, `note` and `finish` keep the plan's Implementation log as Claude edits the code. `report.py` collects the diff since the base (through a temporary index, so your staging is untouched), validates Claude's report data against the plan and the diff, writes the HTML and opens it.
 
 The workflow Claude follows is in [SKILL.md](SKILL.md). Comparing approaches is described in [references/approach-options.md](references/approach-options.md), and type-specific planning in [references/plan-types.md](references/plan-types.md).
 
@@ -332,11 +397,13 @@ The workflow Claude follows is in [SKILL.md](SKILL.md). Comparing approaches is 
 ```text
 SKILL.md                          the workflow Claude follows (plan, refine, approve)
 references/
-  plan-format.md                  sections, rules, the ticket summary format and a full example
+  plan-format.md                  the three parts, sections, rules and a full example
   plan-types.md                   how to plan a bugfix, refactor, feature, task or cleanup
+  implement.md                    implementing: scope guard, halts, verification, review, report
+  report-schema.md                the implementation report data Claude writes
   approach-options.md             comparing approaches: agent prompts, scoring, references, refine
 scripts/
-  scan.py · plan.py               entry points (thin: they call plankit/cli)
+  scan.py · plan.py · report.py   entry points (thin: they call plankit/cli)
   plankit/
     core/                         foundations: PlanError, Git, JsonFile, Clipboard
     scan/                         reading a project
@@ -347,25 +414,35 @@ scripts/
       project_scanner.py            ProjectScanner: runs them all
       scan_digest.py                ScanDigest: the text Claude reads
     plan/                         one plan file
-      schema/                       data only: vocabulary, sections, guides, Markdown patterns, safety, limits
-      naming/                       TicketId, Slug, BranchName, BranchResolver
+      schema/                       data only: vocabulary, parts and sections, guides, Markdown patterns, testing, safety, limits
+      naming/                       TicketId, Slug, BranchName, BranchResolver, TestPath
       document/                     PlanDocument and its parts: FrontMatter, SectionReader, Feedback,
-                                    ApproachOptions, RevisionLog; PlanTemplate
+                                    ApproachOptions, TodoList, RequirementList, ImplementationLog,
+                                    RevisionLog, PartWords; PlanTemplate
       checks/                       PlanChecker running one check per concern: front matter, sections,
-                                    todos, options, summary, content, feedback
+                                    todos, tests, options, depth (Part 1), ticket (Part 2), summary
+                                    (Part 3), content, feedback
       storage/                      PlanStore, GitExclude, paths
-      lifecycle/                    PlanStamper, PlanRenamer
+      lifecycle/                    PlanStamper, PlanRenamer, ImplementationRun
+    report/                       the implementation report
+      catalog/                      data only: diff settings and format, languages, the template, the report's vocabulary
+      diff/                         DiffCollector (temp index: your real index is untouched), DiffParser, ChangeBlocks
+      data/                         ReportValidator, ValidationResult, AnchorIndex, Coverage, TestChanges
+      output/                       ReportPaths, HtmlBuilder, ChatSummary, Browser
+      implementation_report.py      ImplementationReport: puts them together
     cli/
-      scan_app.py                   scan.py
+      scan_app.py · report_app.py   scan.py · report.py (help text in usage.py)
       plan/                         plan.py: PlanContext, PlanArguments, registry, SummaryPrinter
         commands/read/              find, feedback, options, check, summary, list, ticket
         commands/write/             new, stamp, rename, approve
+        commands/implement/         start, tick, halt, note, finish, progress, suggestions
+templates/implementation-report.html   the report page (self-contained; data embedded at build time)
 docs/                             the GitHub Pages site
 ```
 
 **Conventions:**
 - One class per file, named after the file.
-- Data (file lists, patterns, thresholds) lives in `catalog/` and `schema/`, not in the logic.
+- Data (file lists, patterns, thresholds, labels, help text) lives in `catalog/`, `schema/` and the `usage.py` / `paths.py` / `words.py` / `patterns.py` modules, not in the logic.
 - To support a new linter, manifest or AI guide, edit `scan/catalog/` only.
 - To add a check, add a class in `plan/checks/` and list it in `plan_checker.py`.
 - To add a subcommand, add a class in `cli/plan/commands/` and register it in `registry.py`.

@@ -5,6 +5,21 @@ goal of the change in kebab-case (`.plans/482-return-whole-order-with-every-line
 `plan.py new` creates it, `plan.py rename` renames it when the goal changes, and `plan.py stamp` /
 `approve` keep the front matter and the revision log current.
 
+## Three parts
+
+Every plan has three parts, each under a `# Part N · ...` heading, then the logs:
+
+| Part | For | What it is |
+|---|---|---|
+| **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan: a deep overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
+| **Part 2 · Ticket description** | The ticket body | A shorter version of Part 1 for people: problem, cause, acceptance criteria, approach and why, the changes with files and tests, risks, QA, out of scope, open questions. |
+| **Part 3 · Summary** | The intro | The goal and the complete list of changes in under ~200 words: the first thing anyone reads. |
+| **Logs** | Everyone | The Implementation log and the Revision log, written by the scripts. |
+
+Part 2 and Part 3 are derived from Part 1. Whenever Part 1 changes, rewrite them to match.
+`approve` copies Part 3 then Part 2 (the whole ticket body); `plan.py summary <ticket> --part
+summary|ticket|both --copy` copies either.
+
 ## Front matter
 
 ```yaml
@@ -12,30 +27,37 @@ goal of the change in kebab-case (`.plans/482-return-whole-order-with-every-line
 ticket: 482                      # 123 or ABC-123, as in the file name
 title: Return the whole order with every line error
 type: bugfix                     # bugfix | refactor | feature | task | cleanup
-status: draft                    # draft -> refined -> approved
+status: draft                    # draft -> refined -> approved -> implementing -> implemented
 version: 1                       # +1 on every refine and on approve
 branch: fix/482-return-whole-order-with-every-line-error
 created: 2026-12-07
 updated: 2026-12-07
 approved:                        # the date, once approved
+base:                            # implement: the commit the first run started from (reports diff against it)
+implemented:                     # implement: the date every todo was done
 ---
 ```
 
+A refine after `implemented` (to apply a report's suggestions) sends the plan back to `refined`; it is
+approved again, and the next `implement` run starts from the same base.
+
 ## Sections
 
-Every section is a `## ` heading, in this order. A section with nothing to say gets `None.`, so
-the reader knows it was considered. The checker matches headings by their first words, so
-"## Cause" and "## Root cause" both count.
+Every section is a `## ` heading, in this order, under its part's `# ` heading. A section with
+nothing to say gets `None.`, so the reader knows it was considered. The checker matches headings by
+their first words, so "## Cause" and "## Root cause" both count.
 
 | Section | What goes in it | Length |
 |---|---|---|
-| Overview / problem | Who is affected, what they see or need, what this ticket changes | 2-4 sentences |
+| **Part 1 · Implementation plan** | | |
+| Overview / problem | A deep overview: who is affected and what they see, how the flow works today, what changes, how the pieces fit | 2-5 short paragraphs |
 | Cause / why | Bugfix: the root cause with `path:line`. Refactor: what the current shape costs. Feature: the need | 2-5 sentences or bullets |
 | Requirements | `R1`, `R2`...: testable acceptance criteria; assumptions marked **(assumed)** | 2-8 bullets |
-| What the code does today | Entry point → flow → output, each hop as `path:line`; the tests that cover it; the closest similar code | 3-10 bullets |
+| What the code does today | Entry point → flow → output, each hop as `path:line`; the tests that cover it; the closest similar code. Cites the evidence (E1) | 3-10 bullets |
+| Evidence | The proof, numbered `E1`, `E2`...: code excerpts at `path:line` (short fenced snippets), the commits that explain them, tests that pin today's behaviour, external references. Other sections cite them | 3-10 items |
 | Approach options | `**Decision:** B · Name: why (chosen by agents, v1)`, a comparison table, then `### A · Name` per option with Source, Idea, Design and logic, Lands in, For, Against, External reference, Size, Verdict. See [approach-options.md](approach-options.md) | 2-4 options |
-| Approach | The chosen option in full: pattern, logic step by step, new names, data and contracts; **Out of scope** | 4-12 bullets |
-| Todos | `- [ ] **T1 · Title** (`path`): what and how. Done when ... Covers R1.` | 3-12 items |
+| Approach | The chosen option in full: pattern, logic step by step, new names, data and contracts, with a code outline; **Out of scope** | 4-12 bullets + code |
+| Todos | `- [ ] **T1 · Title** (`path`): what and how. Done when ... Tests: `path` (new\|update): what it checks. Covers R1.` Non-trivial todos carry a code sketch (today → after), indented under them | 3-12 items |
 | Caveats | Migrations, backfills, config / env vars / flags, deploy order, breaking contracts, limits | bullets or `None.` |
 | Other factors | Performance, security, permissions, i18n, accessibility, observability, dependencies, other teams | bullets or `None.` |
 | Impact | Users, APIs, jobs, reports and modules affected, with the callers you found | bullets |
@@ -44,7 +66,12 @@ the reader knows it was considered. The checker matches headings by their first 
 | Code review notes | Where to look closely; what is mechanical and can be skimmed; the commit order | 2-5 bullets |
 | Conventions to follow | The house rules that apply, each with its source (`CLAUDE.md`, `.rubocop.yml`, "like `RefundService`"); branch and commit format | 3-8 bullets |
 | Open questions | `- [ ] Q1: question? Default: ...`. Tick `- [x]` and write the answer once settled | bullets or `None.` |
-| Ticket summary | Paste-ready Markdown for the ticket (format below) | under ~200 words |
+| **Part 2 · Ticket description** | | |
+| Ticket description | The shorter version of Part 1 for the ticket body (format below) | ~300-700 words |
+| **Part 3 · Summary** | | |
+| Summary | The intro: goal and complete list of changes (format below) | under ~200 words |
+| **Logs** | | |
+| Implementation log | Written by `implement` (not in new plans): one `### Run N` per run with ticked todos, halts, deviations, checks, the report, and its suggestions to tick (`- [ ] S1 · ...`, `→ T6` once applied). See [implement.md](implement.md) | scripts |
 | Revision log | `\| Version \| Date \| Change \|`, one row per stamp, written by the script | table |
 
 ### Todos
@@ -54,8 +81,26 @@ the reader knows it was considered. The checker matches headings by their first 
   characterisation tests first. For a bugfix, write the failing test first.
 - Each todo names the files, the functions or classes, any new names (in the house style), and
   "done when". End it with the requirements it covers: `Covers R1, R3.`
-- Sub-bullets are fine for detail. Keep code to short signatures or one-line examples: the plan
-  is not the implementation.
+- **Every todo names its tests**: `Tests: \`spec/orders/create_spec.rb\` (new|update): what it
+  checks`. A todo that only writes tests passes by naming the test file. A todo with nothing
+  testable (docs, a config value, a version bump) says why instead: `No test: copy change only`.
+  The tests sit where the project keeps them and follow its naming (the scan shows both).
+- **Every requirement is covered by a tested todo**: some todo with tests says `Covers R1`.
+- `check` warns about untested todos and requirements while you draft; `approve` refuses them.
+- Sub-bullets are fine for detail. A non-trivial todo carries a **code sketch** indented under it:
+  the code today (cite the evidence) and the shape after. A sketch shows the change, not the whole
+  implementation: the key lines, signatures and calls, under ~15 lines.
+
+### Evidence
+
+Part 1 is what `implement` works from, so every claim it makes about the code is backed:
+- number the proof `E1`, `E2`... and cite it where a claim depends on it ("returns early (E1)");
+- a code excerpt is short (the lines that matter) with its `path:line`, copied from the code, not
+  retyped from memory;
+- history is a real commit from `git log -L` or `git blame`, with what it explains;
+- tests that pin today's behaviour, and the gaps in them;
+- external references (docs for the version in use, RFCs, patterns), with what each one supports.
+`implement` re-checks the evidence before it edits; when it no longer holds, it halts.
 
 ### Feedback in the file
 
@@ -73,12 +118,39 @@ For the approach, the developer can write `>> choose C`, `>> option: <their idea
 Open questions are answered by ticking them and writing the answer after them:
 `- [x] Q1: Deleted products: error or skip? **Error** (product owner, 7 Dec)`.
 
-### Ticket summary
+### Part 2 · Ticket description
 
-Plain Markdown that survives a paste into a GitLab or GitHub issue or MR: bold labels, short
-lines, no tables, no code blocks, no relative links. The template:
+The plan for people who won't read Part 1: plain Markdown that survives a paste into a GitLab or
+GitHub issue, with `###` headings, short paragraphs and lists, and no tables or relative links.
+Inline code is fine; a code block only if a short snippet is the clearest way to say it. The template:
 
 ```markdown
+### Problem
+<two or three sentences, in the user's terms>
+### Cause
+<the cause with the key path:line, and the history if it matters>
+### Acceptance criteria
+- R1: ...
+### Approach
+<the chosen approach and why; the options weighed, a line each>
+### Changes
+1. <todo 1 in plain words, with its files and tests>
+### Risks
+- <Low / Medium / High: what, and how it is contained>
+### QA
+- <the scenarios that matter>
+### Out of scope
+<...or "Nothing excluded">
+### Open questions
+- <question? Default: ...>   (or "None")
+```
+
+### Part 3 · Summary
+
+The intro: bold labels, short lines, no tables, no code blocks, no relative links. The template:
+
+```markdown
+**Goal:** <what is true after this change, in one sentence>
 **Problem:** <one or two sentences, in the user's terms>
 **Cause:** <one or two sentences>
 **Approach:** <one or two sentences>
@@ -97,7 +169,7 @@ lines, no tables, no code blocks, no relative links. The template:
 
 ## Example
 
-```markdown
+````markdown
 ---
 ticket: 482
 title: Return the whole order with every line error
@@ -112,19 +184,36 @@ approved:
 
 # 482: Return the whole order with every line error
 
+# Part 1 · Implementation plan
+
 ## Overview / problem
 
-When a customer submits an order with more than one invalid line, the form comes back showing only
-the first error. The other lines lose what was typed, and quantities fall back to 1. They fix one
-line, submit again, and hit the next error. This change validates every line before anything is
-priced and re-renders the full order with all its errors.
+**Who and what.** Customers place orders through the order form (`/orders/new`). When an order has
+more than one invalid line (a zero quantity, a bad price, a product that was deleted meanwhile), the
+form comes back showing only the first error. The other lines lose what was typed and quantities
+fall back to 1. They fix one line, submit again, and hit the next error.
+
+**The flow today.** `OrdersController#create` hands the params to `Orders::Create`, which walks the
+lines once: parse the price, look up the product, price it, validate it, and stop at the first
+invalid line (E1). Because the submitted lines are only assigned after that loop (E2), an early stop
+re-renders the form from what's in the database, not from what was typed.
+
+**What changes.** The service validates every line before anything is priced, and returns the whole
+order with every line's error. Valid orders are priced and saved exactly as today. A deleted product
+becomes a line error instead of a 404. The controller and form re-render that order as-is.
+
+**How the pieces fit.** The service gets the same shape as `Returns::Create` (E3): normalise →
+assign → validate → return on errors → price → total → save. `OrderLine` gains one validation. The
+controller and view only need to render the returned order.
 
 ## Cause / why
 
 - `Orders::Create#call` (`app/services/orders/create.rb:18-41`) parses, looks up, prices and
-  validates each line inside one loop, and `return`s on the first invalid line (`:33`).
-- The order's attributes are assigned *after* the loop (`:44`), so an early return leaves the record
-  without the submitted lines, and the form re-renders from the database values.
+  validates each line inside one loop, and `return`s on the first invalid line (`:33`, E1).
+- The order's attributes are assigned *after* the loop (`:44`, E2), so an early return leaves the
+  record without the submitted lines, and the form re-renders from the database values.
+- The early return was deliberate (E4): it stopped invalid lines from being priced. The fix keeps
+  that intent, since nothing is priced while any line is invalid.
 
 ## Requirements
 
@@ -140,7 +229,29 @@ priced and re-renders the full order with all its errors.
 - `create.rb:33`: `return Result.failure(order)` on the first invalid line.
 - `create.rb:44`: `order.assign_attributes(permitted)`, which never runs after an early return.
 - Tests: `spec/services/orders/create_spec.rb` covers the valid paths and a single invalid line, but not two invalid lines or re-rendered input.
-- Similar code: `Returns::Create` (`app/services/returns/create.rb`) already uses assign → validate → return the record, with `errors.any?`.
+- Similar code: `Returns::Create` (`app/services/returns/create.rb`) already uses assign → validate → return the record, with `errors.any?` (E3).
+
+## Evidence
+
+- **E1** · the early return, `app/services/orders/create.rb:29-34`:
+  ```ruby
+  line = order.lines.build(product: product, quantity: qty, price: price)
+  unless line.valid?
+    return Result.failure(order)   # :33, the other lines are never built
+  end
+  ```
+- **E2** · assignment after the loop, `app/services/orders/create.rb:44`:
+  ```ruby
+  order.assign_attributes(permitted)   # never reached after E1
+  ```
+- **E3** · the house pattern, `app/services/returns/create.rb:10-30`: assign, then
+  `return Result.failure(ret) if ret.errors.any?`, then the side effects.
+- **E4** · history: `git log -L 29,34:app/services/orders/create.rb` → `a1b2c3d` "Don't price invalid
+  lines" (2025-03). The early return was added to avoid pricing errors on bad input.
+- **E5** · the gap in the tests: `spec/services/orders/create_spec.rb:40-58` covers one invalid line
+  only.
+- **E6** · [Replacing Throwing Exceptions with Notification in Validations](https://martinfowler.com/articles/replaceThrowWithNotification.html):
+  collect every error, then decide.
 
 ## Approach options
 
@@ -191,7 +302,18 @@ priced and re-renders the full order with all its errors.
 
 ## Approach
 
-- Option B, following the `Returns::Create` shape: normalise params → assign to the order → validate every line → on errors return the whole order → price → total → save.
+- Option B, following the `Returns::Create` shape (E3): normalise params → assign to the order → validate every line → on errors return the whole order → price → total → save.
+- The new `#call`, in outline:
+  ```ruby
+  def call
+    lines = normalise(params[:lines])      # strip, Money.parse; no lookups yet
+    assign_lines(lines)                    # every line built, typed values kept (R2)
+    return Result.failure(order) if order.lines.map(&:valid?).include?(false)   # all errors (R1)
+    price_lines                            # only valid orders are priced (R3, keeps E4's intent)
+    assign_totals
+    order.save ? Result.success(order) : Result.failure(order)
+  end
+  ```
 - Preload the products once (`Product.where(id: ids).index_by(&:id)`) instead of `find` per line, which also removes the N+1.
 - A missing product becomes a line error (`:product_missing`) instead of `RecordNotFound`.
 - **Out of scope:** changing the price rules; the order form's layout; a form object (option C).
@@ -199,10 +321,17 @@ priced and re-renders the full order with all its errors.
 ## Todos
 
 - [ ] **T1 · Failing specs for the bug** (`spec/services/orders/create_spec.rb`): two invalid lines → both errors present, submitted values kept; a deleted product → line error. Done when they fail for the right reason. Covers R1, R2, R4.
-- [ ] **T2 · Split normalising from pricing** (`app/services/orders/create.rb`): extract `#normalise(params)` (strip, `Money.parse`) and `#assign_lines`, called before any lookup. Covers R2.
-- [ ] **T3 · Preload products, validate all lines** (`create.rb`, `app/models/order_line.rb`): preload once, add `validate :product_present`, run validation over every line, and return `Result.failure(order)` only after all lines are checked. Covers R1, R4.
-- [ ] **T4 · Price and total valid orders only** (`create.rb`): move pricing and `assign_totals` after validation. Done when the existing valid-order specs pass unchanged. Covers R3.
-- [ ] **T5 · Controller and form** (`orders_controller.rb:12-20`, `app/views/orders/_line.html.erb`): render `:new` with the returned order, and show `line.errors` next to each line. Covers R1, R2.
+- [ ] **T2 · Split normalising from pricing** (`app/services/orders/create.rb`): extract `#normalise(params)` (strip, `Money.parse`) and `#assign_lines`, called before any lookup. Tests: `spec/services/orders/create_spec.rb` (update): a custom price "12,50" is kept as typed. Covers R2.
+- [ ] **T3 · Preload products, validate all lines** (`create.rb`, `app/models/order_line.rb`): preload once, add `validate :product_present`, run validation over every line, and return `Result.failure(order)` only after all lines are checked (replaces E1). Tests: `spec/models/order_line_spec.rb` (new): `product_present`; T1's specs pass. Covers R1, R4.
+  ```ruby
+  # today (create.rb:24): one query per line, RecordNotFound on a deleted product
+  product = Product.find(raw[:product_id])
+  # after: one query, a missing product is a line error
+  products = Product.where(id: lines.map { _1[:product_id] }).index_by(&:id)
+  line.product = products[raw[:product_id].to_i]   # nil -> OrderLine#product_present fails
+  ```
+- [ ] **T4 · Price and total valid orders only** (`create.rb`): move pricing and `assign_totals` after validation. Tests: the existing totals specs in `spec/services/orders/create_spec.rb` pass unchanged. Covers R3.
+- [ ] **T5 · Controller and form** (`orders_controller.rb:12-20`, `app/views/orders/_line.html.erb`): render `:new` with the returned order, and show `line.errors` next to each line. Tests: `spec/requests/orders_spec.rb` (update): POST with two invalid lines re-renders both errors and the typed values. Covers R1, R2.
 
 ## Caveats
 
@@ -247,8 +376,59 @@ priced and re-renders the full order with all its errors.
 
 - [ ] Q1: Deleted product: line error or silently drop the line? Default: **line error** (R4).
 
-## Ticket summary
+# Part 2 · Ticket description
 
+## Ticket description
+
+### Problem
+When an order has several invalid lines, the form shows only the first error, and the other lines lose
+what the customer typed. They have to fix and resubmit one line at a time.
+
+### Cause
+`Orders::Create` stops at the first invalid line (`app/services/orders/create.rb:33`), before the
+submitted lines are assigned to the order (`:44`). The early return was added on purpose, to avoid
+pricing invalid lines; the fix keeps that.
+
+### Acceptance criteria
+- R1: Every invalid line shows its own error message on re-render.
+- R2: Every submitted value (product, quantity, custom price) is still in the form after an error.
+- R3: A valid order is priced and saved exactly as today (same totals, same records).
+- R4: A line pointing at a deleted product is an error on that line, not a 404 (assumed).
+
+### Approach
+Validate every line before pricing, then return the whole order on errors: the same shape as
+`Returns::Create` (normalise → assign → validate → price → total → save). Weighed and rejected:
+collecting errors inside the loop (the input is still lost) and a new form object (a new concept for
+one form; kept as a follow-up).
+
+### Changes
+1. Failing specs for two invalid lines and a deleted product (`spec/services/orders/create_spec.rb`).
+2. Normalise and assign the lines before any lookup (`create.rb`), with a spec for a custom price.
+3. Load products once and validate every line; a missing product is a line error (`create.rb`,
+   `order_line.rb`), with a new `order_line_spec.rb`.
+4. Price and total valid orders only; the existing totals specs pass unchanged.
+5. Controller and form re-render the returned order with each line's error (`spec/requests/orders_spec.rb`).
+
+### Risks
+- Medium: order totals, since pricing moves after validation. The existing totals specs guard it.
+- Low: the admin "duplicate order" action now also rejects deleted products. A spec is added.
+
+### QA
+- Two lines with invalid quantities → both errors shown, every typed value kept.
+- A deleted product → line error, no 404.
+- A valid 3-line order → same total as before, saved.
+
+### Out of scope
+Price rules, the form's layout, a form object.
+
+### Open questions
+- Deleted product: line error or silently drop the line? Default: line error.
+
+# Part 3 · Summary
+
+## Summary
+
+**Goal:** every invalid line on an order shows its own error, and nothing the customer typed is lost.
 **Problem:** An order with several invalid lines shows only the first error, and the other lines lose their input.
 **Cause:** `Orders::Create` returns on the first invalid line, before the submitted lines are assigned to the order.
 **Approach:** Normalise → assign → validate every line → return the whole order on errors → price → total → save, the same shape as `Returns::Create`.
@@ -265,9 +445,11 @@ priced and re-renders the full order with all its errors.
 **QA focus:** two invalid lines; a deleted product; a valid order's total unchanged
 **Branch:** `fix/482-return-whole-order-with-every-line-error` · Plan v1 (draft)
 
+# Logs
+
 ## Revision log
 
 | Version | Date | Change |
 |---|---|---|
 | v1 | 2026-12-07 | First draft: cause at create.rb:33, 3 options weighed, B chosen, 5 todos |
-```
+````

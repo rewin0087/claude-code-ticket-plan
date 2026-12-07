@@ -1,6 +1,7 @@
 """PlanDocument: one plan file: its front matter, its sections and the developer's '>>' comments.
 
-The parts live in their own classes (FrontMatter, SectionReader, Feedback, ApproachOptions, RevisionLog);
+The parts live in their own classes (FrontMatter, SectionReader, Feedback, ApproachOptions, TodoList,
+RequirementList, ImplementationLog, RevisionLog);
 this class holds the text and gives the rest of plankit one place to ask.
 """
 import os
@@ -9,8 +10,11 @@ from ...core.errors import PlanError
 from .approach_options import ApproachOptions
 from .feedback import Feedback
 from .front_matter import FrontMatter
+from .implementation_log import ImplementationLog
+from .requirement_list import RequirementList
 from .revision_log import RevisionLog
 from .section_reader import SectionReader
+from .todo_list import TodoList
 
 
 class PlanDocument(object):
@@ -75,6 +79,15 @@ class PlanDocument(object):
 
     def decision(self):
         return ApproachOptions(self).decision()
+
+    def todos(self):
+        return TodoList(self)
+
+    def requirements(self):
+        return RequirementList(self).items()
+
+    def implementation(self):
+        return ImplementationLog(self)
 
     def append_log(self, version, note):
         RevisionLog(self).append(version, note)

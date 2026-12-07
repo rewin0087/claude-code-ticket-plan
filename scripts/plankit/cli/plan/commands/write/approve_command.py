@@ -1,4 +1,4 @@
-"""plan.py approve <ticket>: the approval check, then mark it approved and print (and copy) the summary."""
+"""plan.py approve <ticket>: the approval check, then mark it approved and print (and copy) Part 3 + Part 2."""
 from .....plan.checks.plan_checker import PlanChecker
 from ...command import Command
 from ...summary_printer import SummaryPrinter
@@ -13,4 +13,4 @@ class ApproveCommand(Command):
             print("NOT APPROVED: fix the FAIL lines, then approve again")
             return 1
         d = StampCommand(self.ctx).stamp("approved", "Approved", bump=True)
-        return SummaryPrinter(self.ctx).print(d, copy=not self.args.no_copy)
+        return SummaryPrinter(self.ctx).print(d, copy=not self.args.no_copy, part=self.args.part)

@@ -1,7 +1,8 @@
 """PlanArguments: the argparse parser for plan.py."""
 import argparse
 
-from ...plan.schema.vocabulary import TYPES
+from ...plan.schema.sections import TICKET_PARTS
+from ...plan.schema.vocabulary import NOTE_KINDS, TYPES
 from .usage import USAGE
 
 
@@ -22,6 +23,8 @@ class PlanArguments(object):
             p.add_argument("ticket")
             if name == "summary":
                 p.add_argument("--copy", action="store_true")
+                p.add_argument("--part", choices=sorted(TICKET_PARTS), default="summary",
+                               help="Part 3 (summary, the default), Part 2 (ticket), or both")
         p = sub.add_parser("check")
         p.add_argument("ticket")
         p.add_argument("--stage", choices=["draft", "refine", "approve"], default="draft")
@@ -38,6 +41,35 @@ class PlanArguments(object):
         p.add_argument("ticket")
         p.add_argument("--allow-open", action="store_true")
         p.add_argument("--no-copy", action="store_true")
+        p.add_argument("--part", choices=sorted(TICKET_PARTS), default="both",
+                       help="what to print and copy: Part 3 + Part 2 (both, the default), or one of them")
         sub.add_parser("list")
         sub.add_parser("ticket")
+        PlanArguments._implement(sub)
         return ap
+
+    @staticmethod
+    def _implement(sub):
+        p = sub.add_parser("start")
+        p.add_argument("ticket")
+        p.add_argument("--any-branch", action="store_true", help="implement on the current branch, not the plan's")
+        p.add_argument("--allow-dirty", action="store_true", help="start although there are uncommitted changes")
+        p = sub.add_parser("tick")
+        p.add_argument("ticket")
+        p.add_argument("todo")
+        p.add_argument("--note")
+        p = sub.add_parser("halt")
+        p.add_argument("ticket")
+        p.add_argument("--reason", required=True)
+        p.add_argument("--todo")
+        p = sub.add_parser("note")
+        p.add_argument("ticket")
+        p.add_argument("--kind", required=True, choices=sorted(NOTE_KINDS))
+        p.add_argument("--text", required=True)
+        p.add_argument("--todo")
+        p = sub.add_parser("finish")
+        p.add_argument("ticket")
+        p.add_argument("--partial", action="store_true", help="end the run with todos still open")
+        p.add_argument("--note")
+        for name in ("progress", "suggestions"):
+            sub.add_parser(name).add_argument("ticket")

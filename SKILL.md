@@ -1,9 +1,9 @@
 ---
 name: ticket-plan
-description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions and a short ticket summary to paste into the ticket. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `approve` makes it final. Any language or framework. Bugfix, refactor, feature, task or cleanup.
-argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [feedback] | approve <ticket> | show <ticket> | list  [-- instructions]"
+description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, a shorter ticket description; Part 3, a short summary to use as the intro. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `approve` makes it final. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
+argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [feedback] | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
 disable-model-invocation: true
-allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
+allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/report.py *) Bash(git rev-parse *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
 ---
 
 # Implementation plan for a ticket: explore, plan, refine, approve
@@ -17,8 +17,9 @@ it down so the developer, the reviewer and QA agree on it. Agents argue the opti
 evidence; the developer shapes the result. The plan is a living file the developer edits and
 comments on; you keep it true.
 
-**You never change application code in this skill.** You only read the project and write inside
-`.plans/`. Nothing is committed, pushed or posted.
+**Only `implement` changes application code**, and only what the approved plan's todos say. Every
+other mode only reads the project and writes inside `.plans/`. Nothing is pushed or posted, and
+nothing is committed unless the developer passes `--commit` to implement.
 
 ## Modes
 
@@ -28,7 +29,8 @@ Read the first word of the arguments:
 |---|---|---|
 | a ticket id (`123`, `#123`, `ABC-123`, an issue URL) | **plan** | Scan, explore, compare approaches, write the first draft (v1, `draft`) |
 | `refine` | **refine** | Apply feedback and `>>` comments, verify, narrow, bump the version (`refined`). `refine <ticket> compare [--deep]` re-runs the comparison |
-| `approve` | **approve** | Final check, mark `approved`, show the final plan and copy the ticket summary |
+| `approve` | **approve** | Final check, mark `approved`, show the final plan and copy Part 3 + Part 2 (the ticket body) |
+| `implement` | **implement** | Build the approved plan todo by todo, halt and ask on blockers, verify, then write and open the HTML report |
 | `show` | show | `plan.py find` + `plan.py options`: status, options and decision: no changes |
 | `list` | list | `plan.py list`: every plan, newest first |
 
@@ -159,38 +161,62 @@ It creates `.plans/<ticket>-<slug>.md` with the front matter filled in, includin
 that follows the team's convention, or the existing branch if one already carries the ticket. It
 also adds every section heading with a `<!-- plan: ... -->` guide. Read it, then write the whole
 file with Write, keeping the front matter. The format, rules and a full example are in
-[references/plan-format.md](references/plan-format.md). The sections, in order:
+[references/plan-format.md](references/plan-format.md). The plan has **three parts**, each under its
+own `# Part N · ...` heading:
 
-1. **Overview / problem**
+**Part 1 · Implementation plan**: the complete plan. `implement` works from it, so it must hold
+up without you: a deep overview, the reasoning, the comparison, code snippets and proof.
+1. **Overview / problem**: a deep overview: who is affected and what they see, how the flow works
+   today, what changes, and how the pieces fit.
 2. **Cause / why**
 3. **Requirements**
 4. **What the code does today**
-5. **Approach options**: the **Decision** line, a comparison table, and one `### A · Name` block
+5. **Evidence**: the proof, numbered E1, E2.... Each item is a short code excerpt copied from the
+   code at `path:line`, the commit that explains it (`git log -L`), the tests that pin today's
+   behaviour, or an external reference. Other sections cite it: "returns early (E1)".
+6. **Approach options**: the **Decision** line, a comparison table, and one `### A · Name` block
    per option (source, idea, design and logic, lands in, for, against, external reference, size,
    verdict).
-6. **Approach**: the chosen option in full: the pattern, the logic step by step, new names, data
-   and contracts; what is out of scope.
-7. **Todos**: `- [ ] **T1 · Title** (`path`): what, how, done when. Covers R1.` Order them so
-   the build stays green after each todo, and include the tests in the todos.
-8. **Caveats**
-9. **Other factors**
-10. **Impact**
-11. **Regression risk**
-12. **QA notes**
-13. **Code review notes**
-14. **Conventions to follow**
-15. **Open questions**
-16. **Ticket summary**: under ~200 words of plain Markdown for the GitLab or GitHub ticket.
-17. **Revision log**: filled in by the script.
+7. **Approach**: the chosen option in full: the pattern, the logic step by step with a **code
+   outline**, new names, data and contracts; what is out of scope.
+8. **Todos**: `- [ ] **T1 · Title** (`path`): what, how, done when. Tests: `path` (new|update):
+   what it checks. Covers R1.` Non-trivial todos carry a **code sketch** indented under them:
+   today (cite the evidence), then the shape after. Order them so the build stays green after each.
+9. **Caveats** · 10. **Other factors** · 11. **Impact** · 12. **Regression risk** · 13. **QA notes**
+   · 14. **Code review notes** · 15. **Conventions to follow** · 16. **Open questions**
+
+**Part 2 · Ticket description**: a shorter version of Part 1 for the ticket body, about 300-700
+words. It covers the problem, cause, acceptance criteria, the approach and why (the options in a
+line each), the changes with their files and tests, risks, QA, out of scope and open questions. Use
+`###` headings; no tables.
+
+**Part 3 · Summary**: the intro, under ~200 words: the goal, problem, cause, approach, the
+**complete list of changes**, out of scope, risk, QA focus and branch.
+
+**Logs**: the **Revision log** (and, once implementing, the Implementation log), written by the
+scripts.
+
+Write Part 1 first, then derive Part 2 and Part 3 from it, so they never say something Part 1
+doesn't.
 
 The rules that matter most:
 - **Evidence over assumption.** Every claim about the code cites `path:line` or a function name you
-  read. Label anything you could not confirm as **(assumed)** or **(unverified)**.
+  read, and the ones the plan depends on are in **Evidence** with the actual code. Copy excerpts
+  from the files; never retype them from memory. Label anything you could not confirm as
+  **(assumed)** or **(unverified)**.
+- **Code snippets show the change, not the whole implementation**: the key lines, signatures and
+  calls, under ~15 lines each, in the project's language and style.
 - **Smallest complete change.** Every todo traces to a requirement or to a fix for the cause. Put
   nice-to-haves under "Out of scope" in the Approach, not in the todos.
 - **Specific todos.** Each todo names the files, the functions or classes, and the new names (in
   the project's naming style), and says when it is done. A todo a developer can't start without
   asking a question is too vague.
+- **Every change has a test.** Each todo names the tests that prove it: `Tests: \`path\` (new|update):
+  what it checks`. Put them where the project keeps its tests, and name them the way it does (the
+  scan shows both). Cover the changed behaviour, its error paths, and the callers you listed under
+  Impact. Only a todo with nothing testable (docs, a config value, a version bump) says
+  `No test: <why>` instead. Every requirement must be covered by a tested todo. `check` warns about
+  gaps, and `approve` refuses them.
 - **The house rules win.** Name the convention a todo follows ("service object under
   `app/services`, like `RefundService`"). When a requirement conflicts with a house rule, raise it
   under Open questions.
@@ -222,7 +248,10 @@ Use the **chat summary** format below, then say how to continue:
 1. `plan.py find <ticket>` and `plan.py feedback <ticket>`. Feedback comes from three places:
    - the text after `refine <ticket>`;
    - `>>` comment lines the developer wrote in the plan;
-   - open questions they ticked or answered in the file.
+   - open questions they ticked or answered in the file;
+   - suggestions from an implementation report that they approved: ticked `- [x] S1` lines in the
+     Implementation log, or listed under "Apply these suggestions" in a pasted refine command. Turn
+     each into a todo and mark it `→ T6` (see [references/implement.md](references/implement.md#suggestions-back-into-the-plan-refine)).
    **Read the whole plan file first:** the developer may have edited it by hand, and their edits
    win. Never revert them.
 2. Treat every piece of feedback as a claim to **verify, not a command to paste in**. Go back to the
@@ -237,11 +266,12 @@ Use the **chat summary** format below, then say how to continue:
    [references/approach-options.md](references/approach-options.md#in-refine-the-developer-shapes-the-approach):
    research a new option with an agent like the others, never drop the developer's option silently,
    and when the decision changes, rewrite the Approach, Todos, Impact, Regression risk, QA notes,
-   Code review notes and Ticket summary to match. `refine <ticket> compare [--deep]` runs the whole
+   Code review notes, Evidence and code sketches, then Part 2 and Part 3, to match. `refine <ticket> compare [--deep]` runs the whole
    comparison again, keeping the letters.
 4. Update the plan in place with Edit. For every `>>` comment, **apply it or answer it**: remove
    the `>>` line, and where you didn't apply it, leave a one-line reason in the closest section.
-   Update the **Ticket summary** to match.
+   Update Part 1 first (with its Evidence and code sketches), then rewrite **Part 2 (Ticket
+   description)** and **Part 3 (Summary)** from it, so all three agree.
 5. If the core goal changed, `plan.py rename <ticket> --title "<new title>"`. The file name follows
    the goal.
 6. `plan.py check <ticket> --stage refine`, then
@@ -259,17 +289,55 @@ Use the **chat summary** format below, then say how to continue:
    (`--allow-open`; they stay listed as open).
 4. `plan.py approve <ticket>`. It refuses a plan without a **Decision** that names one of the
    options. This runs the approval check, sets the status to `approved` with
-   the date, bumps the version, logs it and copies the **Ticket summary** to the clipboard.
+   the date, bumps the version, logs it and copies Part 3 then Part 2 (the whole ticket body) to
+   the clipboard. `--part summary` or `--part ticket` copies just one.
    On FAIL, fix the file and run it again.
 5. Reply with:
    - the chat summary, headed **Approved plan**;
-   - the **Ticket summary** as raw Markdown inside a fence of **four** backticks with the
-     `markdown` language, ready to paste into the ticket;
+   - **Part 3 (Summary)** and then **Part 2 (Ticket description)**, each as raw Markdown inside its
+     own fence of **four** backticks with the `markdown` language, ready to paste;
    - one line saying it was copied to the clipboard (or not, and why);
-   - the next step: `git switch -c <branch>` (or `git switch <branch>` if it exists), then work
-     through the todos in order.
+   - the next step: `/ticket-plan implement <ticket>` to have it built and reported. Or do it by
+     hand: `git switch -c <branch>` (or `git switch <branch>` if it exists), then work through the
+     todos in order.
    An approved plan is still a file: if the developer asks for changes later, refine it (its
    status goes back to `refined` until it is approved again).
+
+## Mode: implement (build the approved plan)
+
+Follow [references/implement.md](references/implement.md) step by step. In short:
+
+1. `plan.py start <ticket>`. It refuses a plan that isn't approved. Exit 4 (wrong branch) and exit 5
+   (uncommitted changes) are the developer's call: ask with AskUserQuestion, and never stash or
+   discard their work.
+2. Read Part 1 of the plan (Parts 2 and 3 are summaries), its Conventions, and every file the open
+   todos name. Check that its **Evidence** still matches the code; a mismatch is a halt.
+3. For each open todo, in order:
+   - make the smallest change that does what it says, in the house style;
+   - stay in scope: only the files it names, plus minimal companions, which you log;
+   - run its tests;
+   - `plan.py tick <ticket> T3 --note "..."`.
+
+   A different but equivalent way of doing it is a deviation, which you log. One commit per todo,
+   only with `--commit`.
+4. **Halt** when the plan is wrong about the code, a todo needs out-of-scope changes, a requirement
+   is ambiguous, or tests fail outside the todo:
+   - `plan.py halt <ticket> --todo T3 --reason "..."`;
+   - then ask: refine the plan (then approve, then resume), adjust and continue, skip the todo, or
+     stop.
+5. Verify (tests, linters), review your own diff, and run one independent Explore review for holes
+   and pitfalls (skip with `--quick`). Read the history of the changed blocks.
+6. Write `.plans/.context/report-<ticket>.json` ([references/report-schema.md](references/report-schema.md)),
+   then run `python3 ${CLAUDE_SKILL_DIR}/scripts/report.py <ticket>`. Fix the errors it lists. It
+   writes `.plans/reports/<ticket>-run<N>.html`, opens it, and lists the suggestions in the plan.
+7. `plan.py finish <ticket>`, or `--partial --note "..."` when todos are left.
+8. Reply with the summary report.py printed, the report path, and how to apply suggestions: Apply or
+   Skip in the report, then paste its **Copy refine command**; or tick them in the plan and run
+   refine. Then approve and implement again.
+
+**Suggestions in refine:** `plan.py feedback` lists approved suggestions that aren't todos yet. Turn
+each one into a todo (`From S1 (run N).`) and mark its line `→ T6`. `approve` refuses while any is
+left.
 
 ## Chat summary (every mode)
 

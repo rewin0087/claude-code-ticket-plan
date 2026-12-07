@@ -206,7 +206,7 @@ The **Decision** line ends with who chose it: `(chosen by agents, v1)` or
 
 | Feedback | What to do |
 |---|---|
-| `>> choose C` / "go with C" | Verify C still meets the requirements. Make it **Chosen**, the previous one **Alternative** with why. Rewrite the Decision line `(chosen by developer, vN: reason)`, then the Approach, Todos, Impact, Regression risk, QA notes, Code review notes and Ticket summary to match. If C has a real problem, switch anyway, but list the problem under Caveats and say so in the chat |
+| `>> choose C` / "go with C" | Verify C still meets the requirements. Make it **Chosen**, the previous one **Alternative** with why. Rewrite the Decision line `(chosen by developer, vN: reason)`, then the Approach, Todos, Impact, Regression risk, QA notes, Code review notes and Evidence, then Parts 2 and 3, to match. If C has a real problem, switch anyway, but list the problem under Caveats and say so in the chat |
 | `>> option: <idea>` | Add it as the next letter with **Source:** developer. Research it (one Explore agent, plus the scout if references would help), score it in the table, and judge it like the others. If it wins, make it Chosen; if not, say why with evidence |
 | `>> challenge B: <objection>` | Check the objection against the code. Add it under the option's **Challenge:** with the answer. Change the verdict only if the evidence says so |
 | `>> pattern: ...` / comments on the Approach's logic | Reshape the chosen option's Design and logic and the Approach, then the todos |

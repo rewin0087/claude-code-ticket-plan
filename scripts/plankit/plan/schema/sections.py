@@ -1,4 +1,13 @@
-"""The sections every plan has, in order, and how to recognise each heading (by its first words)."""
+"""The parts and sections every plan has, in order, and how to recognise each heading (by its first words).
+
+A plan has three parts, each under its own '# Part N · ...' heading, then the logs:
+
+  Part 1 · Implementation plan   the full plan Claude implements from: deep overview, reasoning, the
+                                 approach comparison, code snippets, and the evidence behind every claim
+  Part 2 · Ticket description    a shorter version of the plan, for the ticket body
+  Part 3 · Summary               a small intro: the goal and the complete list of changes
+  Logs                           the implementation log and the revision log (written by the scripts)
+"""
 
 # key, heading written in new plans, prefixes that also match a heading the developer renamed
 SECTIONS = (
@@ -6,6 +15,7 @@ SECTIONS = (
     ("cause", "Cause / why", ("cause", "why", "root cause", "reason")),
     ("requirements", "Requirements", ("requirements", "acceptance criteria", "scope")),
     ("findings", "What the code does today", ("what the code does", "findings", "current behaviour", "current behavior", "codebase")),
+    ("evidence", "Evidence", ("evidence", "proof", "sources")),
     ("options", "Approach options", ("approach options", "options", "alternatives", "approaches")),
     ("approach", "Approach", ("approach", "chosen approach", "solution", "design", "proposed")),
     ("todos", "Todos", ("todos", "todo", "tasks", "steps", "implementation steps")),
@@ -17,7 +27,29 @@ SECTIONS = (
     ("review", "Code review notes", ("code review", "review notes", "reviewer")),
     ("conventions", "Conventions to follow", ("conventions", "house rules")),
     ("questions", "Open questions", ("open questions", "questions")),
-    ("summary", "Ticket summary", ("ticket summary", "summary for the ticket", "tl;dr", "short summary")),
+    ("ticket", "Ticket description", ("ticket description", "description for the ticket", "description")),
+    ("summary", "Summary", ("summary", "ticket summary", "intro", "tl;dr", "short summary")),
+    ("implementation", "Implementation log", ("implementation log", "implementation")),
     ("log", "Revision log", ("revision log", "revisions", "changelog", "history")),
 )
-REQUIRED = tuple(k for k, _, _ in SECTIONS)
+# written by the scripts once implementation starts; not part of a new plan
+OPTIONAL = ("implementation",)
+REQUIRED = tuple(k for k, _, _ in SECTIONS if k not in OPTIONAL)
+
+# the '# ' part headings, and the sections each one holds
+PARTS = (
+    ("Part 1 · Implementation plan", ("overview", "cause", "requirements", "findings", "evidence", "options", "approach",
+                                      "todos", "caveats", "factors", "impact", "regression", "qa", "review",
+                                      "conventions", "questions")),
+    ("Part 2 · Ticket description", ("ticket",)),
+    ("Part 3 · Summary", ("summary",)),
+    ("Logs", ("implementation", "log")),
+)
+PART_OF = dict((key, i) for i, (_, keys) in enumerate(PARTS) for key in keys)
+
+# what approve and 'plan.py summary --part' print and copy: name -> (section keys, label)
+TICKET_PARTS = {
+    "summary": (("summary",), "Summary (Part 3)"),
+    "ticket": (("ticket",), "Ticket description (Part 2)"),
+    "both": (("summary", "ticket"), "Summary + ticket description"),
+}

@@ -5,10 +5,14 @@ from .feedback_check import FeedbackCheck
 from .front_matter_check import FrontMatterCheck
 from .options_check import OptionsCheck
 from .sections_check import SectionsCheck
+from .depth_check import DepthCheck
 from .summary_check import SummaryCheck
+from .ticket_check import TicketCheck
+from .tests_check import TestsCheck
 from .todos_check import TodosCheck
 
-CHECKS = (FrontMatterCheck, SectionsCheck, TodosCheck, OptionsCheck, SummaryCheck, ContentCheck, FeedbackCheck)
+CHECKS = (FrontMatterCheck, SectionsCheck, TodosCheck, TestsCheck, OptionsCheck, DepthCheck, TicketCheck, SummaryCheck,
+          ContentCheck, FeedbackCheck)
 
 
 class PlanChecker(object):

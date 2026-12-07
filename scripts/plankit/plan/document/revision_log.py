@@ -1,7 +1,7 @@
 """RevisionLog: append a '| vN | date | change |' row to the plan's Revision log table."""
 import datetime
 
-LOG_HEADER = ["| Version | Date | Change |", "|---|---|---|"]
+from ..schema.markdown import LOG_HEADER
 
 
 class RevisionLog(object):

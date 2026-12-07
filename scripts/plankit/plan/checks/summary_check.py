@@ -1,4 +1,4 @@
-"""SummaryCheck: the ticket summary is short and plain enough to paste into a ticket."""
+"""SummaryCheck: Part 3, the summary, is short and plain enough to paste as an intro."""
 import re
 
 from ..schema.limits import SUMMARY_WORDS
@@ -12,6 +12,6 @@ class SummaryCheck(PlanCheck):
             return
         words = len(re.findall(r"\S+", s["body"]))
         if words > SUMMARY_WORDS:
-            result.warn("Ticket summary is %d words; keep it under %d so it pastes cleanly" % (words, SUMMARY_WORDS))
+            result.warn("Summary (Part 3) is %d words; keep it under %d: it's the intro" % (words, SUMMARY_WORDS))
         if "`" * 3 in s["body"]:
-            result.warn("Ticket summary has a code block; keep it plain for the ticket")
+            result.warn("Summary (Part 3) has a code block; keep it plain")

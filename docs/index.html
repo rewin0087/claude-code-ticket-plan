@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>claude-code-ticket-plan: implementation plans for a ticket with Claude Code</title>
-<meta name="description" content="/ticket-plan is a free, open-source Claude Code skill and plugin that turns a ticket into an implementation plan before any code is written: it learns the project's house rules, explores the code, and writes the problem, cause, todos, caveats, impact, regression risk, QA and code review notes and a ticket summary. Refine it with feedback, then approve it. Any language or framework.">
+<meta name="description" content="/ticket-plan is a free, open-source Claude Code skill and plugin that turns a ticket into an implementation plan before any code is written: it learns the project's house rules, explores the code, and writes the problem, cause, todos, caveats, impact, regression risk, QA and code review notes, with the evidence behind them, then a ticket description and a summary. Refine it with feedback, approve it, then let it implement the plan and open an HTML report with requirement coverage, a highlighted diff and suggestions. Any language or framework.">
 <meta name="keywords" content="Claude Code implementation plan, AI implementation plan, ticket planning, technical plan generator, GitLab ticket, refactor plan, bugfix plan, Claude Code skill, Claude Code plugin, CLAUDE.md, AGENTS.md">
 <link rel="canonical" href="https://rewin0087.github.io/claude-code-ticket-plan/">
 <meta name="robots" content="index,follow">
@@ -12,12 +12,12 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="claude-code-ticket-plan">
 <meta property="og:title" content="claude-code-ticket-plan: implementation plans for a ticket, before the code">
-<meta property="og:description" content="Explore, plan, refine, approve: todos, caveats, impact, regression, QA and review notes, and a ticket summary, written from your codebase and its house rules.">
+<meta property="og:description" content="Explore, plan, refine, approve, implement: todos, caveats, impact, regression, QA and review notes, evidence, a ticket description and a summary, written from your codebase and its house rules.">
 <meta property="og:url" content="https://rewin0087.github.io/claude-code-ticket-plan/">
 <meta property="og:image" content="https://rewin0087.github.io/claude-code-ticket-plan/images/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="An implementation plan written by /ticket-plan: problem, cause, todos, risks and a ticket summary">
+<meta property="og:image:alt" content="An implementation plan written by /ticket-plan: problem, cause, todos, risks and a summary">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="claude-code-ticket-plan: implementation plans before the code">
 <meta name="twitter:description" content="Explore, plan, refine and approve an implementation plan for any ticket, in any language.">
@@ -30,7 +30,7 @@
  "alternateName": "/ticket-plan for Claude Code",
  "applicationCategory": "DeveloperApplication",
  "operatingSystem": "macOS, Linux, Windows",
- "description": "A Claude Code skill and plugin that writes an implementation plan for a ticket before any code is written: it scans the project's house rules and naming conventions, explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes the problem, cause, requirements, approach options and decision, approach, todos, caveats, impact, regression risk, QA and code review notes and a ticket summary to .plans/. Refine it with feedback and inline comments, then approve it.",
+ "description": "A Claude Code skill and plugin that writes an implementation plan for a ticket before any code is written: it scans the project's house rules and naming conventions, explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes the problem, cause, requirements, approach options and decision, approach, todos, caveats, impact, regression risk, QA and code review notes, evidence, a ticket description and a summary to .plans/. Refine it with feedback and inline comments, then approve it.",
  "url": "https://rewin0087.github.io/claude-code-ticket-plan/",
  "downloadUrl": "https://github.com/rewin0087/claude-code-ticket-plan",
  "codeRepository": "https://github.com/rewin0087/claude-code-ticket-plan",
@@ -47,7 +47,7 @@
  "@context": "https://schema.org",
  "@type": "FAQPage",
  "mainEntity": [
-  {"@type": "Question", "name": "Does it change my code?", "acceptedAnswer": {"@type": "Answer", "text": "No. It reads the project and writes only inside .plans/. Nothing is committed, pushed or posted."}},
+  {"@type": "Question", "name": "Does it change my code?", "acceptedAnswer": {"@type": "Answer", "text": "Only when you run implement, and only what the approved plan's todos say. Planning writes only inside .plans/. Nothing is pushed or posted, and nothing is committed unless you pass --commit."}},
   {"@type": "Question", "name": "Which languages and frameworks does it support?", "acceptedAnswer": {"@type": "Answer", "text": "Any. The scan detects the stack from manifest files and file types (Ruby, Python, JavaScript/TypeScript, Go, Rust, Java/Kotlin, C#, PHP, Elixir, Swift, Dart and more), and the exploration works by reading the code, not by framework-specific rules."}},
   {"@type": "Question", "name": "How does it know our conventions?", "acceptedAnswer": {"@type": "Answer", "text": "It reads the project's AI assistant guides (CLAUDE.md, AGENTS.md, Cursor, Copilot, Windsurf and Cline rules), contributing and architecture docs, ADRs and linter configs, learns the branch naming pattern from existing branches and the commit style from git log, and follows the closest similar existing code where the docs are silent."}},
   {"@type": "Question", "name": "How do I give feedback on the plan?", "acceptedAnswer": {"@type": "Answer", "text": "Type it after /ticket-plan refine <ticket>, or write lines starting with >> anywhere in the plan file. Refine checks each comment against the code, applies or answers it, removes it, and bumps the version."}},
@@ -150,7 +150,7 @@ h2 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -.02em; margin: 0 0 10px
 .card h3 { margin: 0 0 6px; font-size: 17.5px; }
 .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
 
-.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; counter-reset: s; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; counter-reset: s; }
 .step { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; position: relative; }
 .step::before { counter-increment: s; content: counter(s); position: absolute; top: -13px; left: 16px; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font: 700 13px var(--sans); display: grid; place-items: center; }
 .step h3 { font-size: 16px; margin: 6px 0 6px; }
@@ -199,7 +199,13 @@ footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space
 }
 </style>
 <style>
-.flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 24px; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); display: block; }
+.shots figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+@media (max-width: 1100px) { .flow { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) { .shots { grid-template-columns: 1fr; } }
 .stage { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 22px; box-shadow: var(--shadow); }
 .stage .tag { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 .stage h3 { margin: 6px 0 8px; font-size: 19px; }
@@ -217,7 +223,7 @@ footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space
   <div class="wrap">
     <a class="brand" href="#"><span class="dot">TP</span>claude-code-ticket-plan</a>
     <div class="links">
-      <a href="#flow">Flow</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#usage">Usage</a><a href="#faq">FAQ</a>
+      <a href="#flow">Flow</a><a href="#implement">Implement</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#usage">Usage</a><a href="#faq">FAQ</a>
       <a class="gh" href="https://github.com/rewin0087/claude-code-ticket-plan">★ GitHub</a>
     </div>
     <button class="theme" id="theme" aria-label="Toggle dark mode">◐</button>
@@ -283,7 +289,7 @@ footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: space
         <div class="cm">&gt;&gt; also show the error count at the top of the form</div>
         <h2>Regression risk</h2>
         <ul><li><b>Medium:</b> order totals: pricing moves after validation (T4 guards it).</li></ul>
-        <h2>Ticket summary</h2>
+        <h2>Part 3 · Summary</h2>
         <p><b>Problem:</b> several invalid lines hide each other's errors and lose input. <b>Approach:</b> normalise → assign → validate all → return the whole order → price → save. <b>Risk:</b> Medium (totals). <b>Branch:</b> <code>fix/482-…</code></p>
       </div>
 <pre class="pr-raw"><span class="d">---
@@ -328,7 +334,7 @@ pricing and re-renders the whole order with all its errors.
 <span class="h">## Regression risk</span>
 - <span class="b">**Medium:**</span> order totals: pricing moves after validation (T4 guards it).
 
-<span class="h">## Ticket summary</span>
+<span class="h"># Part 3 · Summary</span>
 <span class="b">**Problem:**</span> several invalid lines hide each other's errors and lose input.
 <span class="b">**Approach:**</span> normalise → assign → validate all → return the whole order → price → save.
 <span class="b">**Risk:**</span> Medium (totals) · <span class="b">**Branch:**</span> <span class="c">`fix/482-…`</span></pre>
@@ -339,12 +345,32 @@ pricing and re-renders the whole order with all its errors.
 
 <section id="flow" class="alt">
   <div class="wrap">
-    <h2>Plan, refine, approve</h2>
+    <h2>Plan, refine, approve, implement</h2>
     <p class="sub">One file per ticket, updated at every step. Each step ends with a short summary in the chat.</p>
     <div class="flow">
       <div class="stage"><span class="tag">1 · Explore and plan</span><h3>The first draft</h3><code class="cmdline">/ticket-plan 482 &lt;the ticket&gt;</code><p>Scans the project and reads its house rules and the requirements (text, a file, a screenshot, a URL or the issue). Explores the code and finds the cause. Agents argue 2-4 approaches, and Claude decides and writes every section.</p><span class="st">v1 · draft</span></div>
       <div class="stage"><span class="tag">2 · Refine</span><h3>Narrow it down</h3><code class="cmdline">/ticket-plan refine 482 &lt;feedback&gt;</code><p>Takes your feedback and the <code>&gt;&gt;</code> comments in the file, and checks each one against the code. Pick another option, add your own or challenge one. Drops what isn't needed, makes vague todos specific, and logs what changed.</p><span class="st">v2, v3… · refined</span></div>
-      <div class="stage"><span class="tag">3 · Approve</span><h3>The final plan</h3><code class="cmdline">/ticket-plan approve 482</code><p>Refuses while comments or questions are open. Otherwise marks the plan approved, shows it, and copies the ticket summary for GitLab or GitHub to your clipboard.</p><span class="st">approved</span></div>
+      <div class="stage"><span class="tag">3 · Approve</span><h3>The final plan</h3><code class="cmdline">/ticket-plan approve 482</code><p>Refuses while comments or questions are open. Otherwise marks the plan approved, shows it, and copies the summary and ticket description for GitLab or GitHub to your clipboard.</p><span class="st">approved</span></div>
+      <div class="stage"><span class="tag">4 · Implement</span><h3>Build and report</h3><code class="cmdline">/ticket-plan implement 482</code><p>Builds the approved todos in order and in scope, and halts to ask you when the plan and the code disagree. It then verifies, reviews and opens an HTML report. Suggestions you approve go back through refine.</p><span class="st">implemented</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="implement">
+  <div class="wrap">
+    <h2>Implement it, then see exactly what changed</h2>
+    <p class="sub">Only the approved todos, only in scope. When the plan doesn't match the code, it stops and asks you to refine, adjust, skip or stop.</p>
+    <div class="shots">
+      <figure><img src="images/report-overview.png" alt="Implementation report overview: 90% of requirements covered, 4 of 5 todos done, and a coverage table with done, partial and the reason" loading="lazy"><figcaption>What was done and each requirement's coverage: done, partial with a percent and why, or not done.</figcaption></figure>
+      <figure><img src="images/report-diff.png" alt="Implementation report diff: changed blocks outlined as added, removed or changed, word-level highlights and risk, note and praise comments on lines" loading="lazy"><figcaption>The diff since the base: each changed block outlined, word-level highlights, and comments on the lines.</figcaption></figure>
+    </div>
+    <div class="grid" style="margin-top:24px">
+      <div class="card"><div class="ic">◫</div><h3>Changed blocks, not just lines</h3><p>Every run of changed lines is outlined and labelled as added, removed or changed, on top of the line and word highlights, in unified or split view.</p></div>
+      <div class="card"><div class="ic">⇄</div><h3>Before → after</h3><p>The business logic scenario by scenario, plus the history of the changed code: how it was, why (with the commits), and how it is now.</p></div>
+      <div class="card"><div class="ic">⚠</div><h3>Holes, pitfalls, edge cases</h3><p>Caveats, other factors and edge cases (handled or not), from a self-review and an independent review agent, all checked against the code.</p></div>
+      <div class="card"><div class="ic">%</div><h3>Honest coverage, with tests</h3><p>Each requirement is done, partial with a percent and the reason, or not done, and must cite the tests that prove it. Changed code with no test change is flagged.</p></div>
+      <div class="card"><div class="ic">✓</div><h3>Suggestions back into the plan</h3><p>Mark each one Apply or Skip, then copy a ready-made <code>refine</code> command, or tick them in the plan. They become todos; approve and implement again.</p></div>
+      <div class="card"><div class="ic">⏸</div><h3>Halts instead of guessing</h3><p>A missing function, an out-of-scope change or an unexplained test failure stops the run with the evidence, and you decide. Every halt is logged in the plan.</p></div>
     </div>
   </div>
 </section>
@@ -358,11 +384,12 @@ pricing and re-renders the whole order with all its errors.
       <div class="card"><div class="ic">⑂</div><h3>Your naming conventions</h3><p>Learns the branch pattern from your existing branches and the commit style from <code>git log</code>, then suggests a branch name that fits, or uses the existing one.</p></div>
       <div class="card"><div class="ic">⌕</div><h3>Explores, doesn't guess</h3><p>Follows the flow from the entry point, cites <code>path:line</code>, finds the callers, tests and root cause, and marks anything unconfirmed as <b>(assumed)</b>.</p></div>
       <div class="card"><div class="ic">⚖</div><h3>Agents argue the approach</h3><p>2-4 competing options, each tested by its own agent for evidence for and against in your code, plus a scout for external references: framework docs, RFCs, known patterns. Claude scores them and decides; you steer with <code>&gt;&gt; choose C</code> or <code>&gt;&gt; option: …</code>.</p></div>
+      <div class="card"><div class="ic">✔</div><h3>A test for every change</h3><p>Every todo names the tests that prove it, and every requirement is covered by one. Approval is blocked until they are, and <code>implement</code> writes them with the code.</p></div>
       <div class="card"><div class="ic">≫</div><h3>Comment in the file</h3><p>Write <code>&gt;&gt; reuse LineValidator</code> anywhere in the plan. <code>refine</code> checks it against the code, then applies or answers it and logs the change.</p></div>
-      <div class="card"><div class="ic">⧉</div><h3>A summary for the ticket</h3><p>A paste-ready block with the problem, cause, approach, changes, out of scope, risk, QA focus and branch, copied to your clipboard on approval.</p></div>
+      <div class="card"><div class="ic">⧉</div><h3>Three parts, three readers</h3><p>Part 1 is the full plan Claude implements from: code snippets and the evidence behind every claim. Part 2 is a shorter ticket description. Part 3 is the intro summary. Approve copies Parts 3 and 2.</p></div>
       <div class="card"><div class="ic">◇</div><h3>Type-aware</h3><p>Bugfixes start with a failing test, and refactors with characterisation tests and a target flow. Features reuse the closest existing feature. Cleanups prove the code is dead first.</p></div>
       <div class="card"><div class="ic">◎</div><h3>Any language, any framework</h3><p>Ruby, Python, JS/TS, Go, Rust, Java/Kotlin, C#, PHP, Elixir, Swift, Dart and more. The stack is detected from manifests and file types.</p></div>
-      <div class="card"><div class="ic">⛨</div><h3>Read-only on your code</h3><p>Writes only inside <code>.plans/</code>. Nothing is committed, pushed or posted, and each step is checked for placeholders, local paths and secrets.</p></div>
+      <div class="card"><div class="ic">⛨</div><h3>Your code changes only when you ask</h3><p>Planning writes only inside <code>.plans/</code>. <code>implement</code> changes only what the approved todos say. Nothing is pushed or posted; commits happen only with <code>--commit</code>.</p></div>
     </div>
   </div>
 </section>
@@ -377,6 +404,7 @@ pricing and re-renders the whole order with all its errors.
       <div class="step"><h3>Compare</h3><p>One agent per approach finds evidence for and against it; a scout brings external references; a challenge round when it's close. Claude verifies and decides.</p><span class="who">Agents + Claude</span></div>
       <div class="step"><h3>Write</h3><p>Creates <code>.plans/&lt;ticket&gt;-&lt;goal&gt;.md</code> with the front matter and branch, fills every section, and checks it.</p><span class="who">Script + Claude</span></div>
       <div class="step"><h3>Refine &amp; approve</h3><p>Verifies feedback against the code, bumps the version, logs every change, then approves and copies the summary.</p><span class="who">You + Claude</span></div>
+      <div class="step"><h3>Implement &amp; report</h3><p>Builds the todos, ticks them off and logs halts. The report script diffs from the base through a temporary index, checks the data, and writes the HTML.</p><span class="who">Claude + Script</span></div>
     </div>
   </div>
 </section>
@@ -400,8 +428,11 @@ and the other lines lose their input.
 /ticket-plan refine 482
 Reuse Orders::LineValidator. Deleted products should be dropped, not errors.
 /ticket-plan refine 482 compare   <span class="c"># re-run the approach comparison</span>
-<span class="c"># 3. approve: the final plan + ticket summary on your clipboard</span>
+<span class="c"># 3. approve: the final plan; summary + ticket description on your clipboard</span>
 /ticket-plan approve 482
+<span class="c"># 4. implement: build the todos, then open the HTML report</span>
+/ticket-plan implement 482
+/ticket-plan implement 482 --commit   <span class="c"># one commit per todo</span>
 <span class="c"># look around</span>
 /ticket-plan show 482
 /ticket-plan list</pre></div>
@@ -430,16 +461,18 @@ COMMITS  Conventional Commits 91%; types fix, feat, chore, refactor; median 46 c
 <span class="dim">$ plan.py approve 482</span>
 <span class="ok">OK</span>    every section present, todos well formed, nothing to fix
 STAMPED .plans/482-return-whole-order-with-every-line-error.md  v3 approved
-COPIED  ticket summary copied to the clipboard (pbcopy)</pre></div>
+COPIED  Summary + ticket description copied to the clipboard (pbcopy)</pre></div>
 
-    <h3 class="mid">Plan sections</h3>
+    <h3 class="mid">Plan parts and sections</h3>
     <div class="table-wrap"><table class="res">
       <thead><tr><th>Section</th><th>What goes in it</th></tr></thead>
       <tbody>
-        <tr><td>Overview / problem</td><td>Who is affected, what they see or need, and what this ticket changes</td></tr>
+        <tr><td colspan="2"><b>Part 1 · Implementation plan</b>: what Claude implements from</td></tr>
+        <tr><td>Overview / problem</td><td>A deep overview: who is affected, how the flow works today, what changes and how the pieces fit</td></tr>
         <tr><td>Cause / why</td><td>The root cause with <code>path:line</code>, the cost of the current shape, or the need behind the feature</td></tr>
         <tr><td>Requirements</td><td>R1, R2…: testable acceptance criteria, with assumptions marked</td></tr>
         <tr><td>What the code does today</td><td>Entry point → flow → output, the tests that cover it, and the closest similar code</td></tr>
+        <tr><td>Evidence</td><td>The proof, E1, E2…: code excerpts at <code>path:line</code>, commits, tests and references that the other sections cite</td></tr>
         <tr><td>Approach options</td><td>The Decision, a comparison table, and each option's pattern and logic, evidence for and against, external references, size and verdict</td></tr>
         <tr><td>Approach</td><td>The chosen option in full: pattern, logic step by step, new names; and what is out of scope</td></tr>
         <tr><td>Todos</td><td>Ordered, specific, with files named, each with a "done when", tied to requirements</td></tr>
@@ -448,7 +481,8 @@ COPIED  ticket summary copied to the clipboard (pbcopy)</pre></div>
         <tr><td>QA notes · Code review notes</td><td>Scenarios with the expected results · where a reviewer should look closely</td></tr>
         <tr><td>Conventions to follow</td><td>The house rules this change follows, each with its source, plus the branch and commit format</td></tr>
         <tr><td>Open questions</td><td>Questions with the default taken; must be answered (or left open on purpose) to approve</td></tr>
-        <tr><td>Ticket summary · Revision log</td><td>Paste-ready for GitLab or GitHub · one row per version</td></tr>
+        <tr><td>Part 2 · Ticket description</td><td>A shorter version of the plan for the ticket body</td></tr>
+        <tr><td>Part 3 · Summary · Revision log</td><td>The intro: goal and the complete list of changes · one row per version</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -458,13 +492,15 @@ COPIED  ticket summary copied to the clipboard (pbcopy)</pre></div>
   <div class="wrap">
     <h2>FAQ</h2>
     <div class="faq">
-      <details><summary>Does it change my code?</summary><p>No. It reads the project and writes only inside <code>.plans/</code>. Nothing is committed, pushed or posted. The scan cache in <code>.plans/.context/</code> is ignored through <code>.git/info/exclude</code>; whether to commit the plans themselves is up to your team.</p></details>
+      <details><summary>Does it change my code?</summary><p>Only when you run <code>/ticket-plan implement</code>, and only what the approved todos say. Planning, refining and approving write only inside <code>.plans/</code>. Nothing is pushed or posted, and nothing is committed unless you pass <code>--commit</code>. The scan cache in <code>.plans/.context/</code> is ignored through <code>.git/info/exclude</code>; whether to commit the plans themselves is up to your team.</p></details>
       <details><summary>Which languages and frameworks does it support?</summary><p>Any. The scan detects the stack from manifest files and file types, and the exploration works by reading the code, not by framework-specific rules.</p></details>
       <details><summary>How does it know our conventions?</summary><p>It reads your AI assistant guides (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, Cursor, Copilot, Windsurf and Cline rules), contributing and architecture docs, ADRs and linter configs. It learns the branch naming pattern from your existing branches and the commit style from <code>git log</code>. Where the docs are silent, it follows the closest similar existing code.</p></details>
       <details><summary>How do I give feedback?</summary><p>Type it after <code>/ticket-plan refine 482</code>, or write lines starting with <code>&gt;&gt;</code> anywhere in the plan file and run refine. Feedback is checked against the code: if it is wrong, the plan stays as it is and Claude tells you why.</p></details>
       <details><summary>How are the approaches compared?</summary><p>After exploring the code, Claude writes 2-4 genuinely different options: a conservative one, a structural one, the one the framework docs recommend, and any you proposed. One Explore agent per option looks for evidence for and against it in your code; a reference scout finds external backing (official docs for your versions, RFCs, advisories, pattern catalogues), citing only pages it opened. When two options are close, a challenge round tests each against the others' objections. Claude then reads the cited code, scores every option and records the decision. <code>--quick</code> skips the agents; <code>--deep</code> widens it.</p></details>
       <details><summary>What goes into the web searches?</summary><p>Only generic terms: the language, framework, library and version, and the pattern or problem name. Never your code, file names, ticket text, or company, customer or repository names.</p></details>
-      <details><summary>Can I overrule the agents?</summary><p>Yes; that's the point. Write <code>&gt;&gt; choose C</code>, <code>&gt;&gt; option: &lt;your idea&gt;</code> or <code>&gt;&gt; challenge B: &lt;objection&gt;</code> in the plan and run refine. Your option is researched like the others and never dropped silently. If the decision changes, the approach, todos, risks, QA notes and ticket summary are rewritten to match.</p></details>
+      <details><summary>Can I overrule the agents?</summary><p>Yes; that's the point. Write <code>&gt;&gt; choose C</code>, <code>&gt;&gt; option: &lt;your idea&gt;</code> or <code>&gt;&gt; challenge B: &lt;objection&gt;</code> in the plan and run refine. Your option is researched like the others and never dropped silently. If the decision changes, the approach, todos, risks, QA notes, ticket description and summary are rewritten to match.</p></details>
+      <details><summary>What happens when the plan is wrong?</summary><p><code>implement</code> halts when a file or function the plan relies on isn't there, a todo needs an out-of-scope change, a requirement is ambiguous, or tests fail outside the todo. It records the blocker in the plan's Implementation log and asks you to refine the plan, adjust and continue, skip the todo, or stop. After a refine and approve, the run resumes.</p></details>
+      <details><summary>How do the report's suggestions get implemented?</summary><p>Mark each one Apply or Skip in the report and click <b>Copy refine command</b>, or tick them under the Implementation log in the plan. <code>refine</code> turns each approved suggestion into a todo; approval is blocked until it does. Then approve and implement again: the next run starts from the same base, so its report shows the whole change.</p></details>
       <details><summary>Can it read the GitLab or GitHub issue?</summary><p>Yes, when <code>glab</code> or <code>gh</code> is installed and logged in: give the issue number and it reads the issue and its comments. You can also paste the text, pass a file or a screenshot, or give a URL.</p></details>
       <details><summary>What if I edit the plan by hand?</summary><p>Your edits win. Refine reads the whole file first and never reverts them; it only applies the feedback and keeps the sections consistent.</p></details>
       <details><summary>Why is the plugin command <code>/ticket-plan:ticket-plan</code>?</summary><p>Claude Code namespaces plugin commands as <code>plugin:skill</code>. To type plain <code>/ticket-plan</code>, install it as a standalone skill by cloning it into <code>~/.claude/skills/ticket-plan</code>.</p></details>
