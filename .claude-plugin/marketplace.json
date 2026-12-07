@@ -1,0 +1,25 @@
+{
+  "name": "rewin0087-ticket-plan",
+  "owner": {
+    "name": "rewin0087",
+    "url": "https://github.com/rewin0087"
+  },
+  "description": "/ticket-plan: implementation plans for a ticket, before code",
+  "plugins": [
+    {
+      "name": "ticket-plan",
+      "source": "./",
+      "description": "Explore, plan, refine and approve an implementation plan for a ticket: agents compare approaches with code evidence and external references; todos, caveats, impact, regression, QA and review notes, and a ticket summary.",
+      "version": "1.0.0",
+      "category": "development",
+      "keywords": [
+        "implementation-plan",
+        "planning",
+        "ticket",
+        "refactor",
+        "approach-comparison",
+        "multi-agent"
+      ]
+    }
+  ]
+}

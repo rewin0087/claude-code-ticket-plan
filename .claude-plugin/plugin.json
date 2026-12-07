@@ -1,0 +1,26 @@
+{
+  "name": "ticket-plan",
+  "displayName": "Ticket Plan: implementation plans before code",
+  "version": "1.0.0",
+  "description": "Turns a ticket into an implementation plan before any code is written: scans the project's house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, the approach options compared and the decision, todos, caveats, impact, regression risk, QA and code review notes, and a short summary to paste into the ticket. Refine it with feedback and inline '>>' comments, then approve it. Any language or framework.",
+  "author": {
+    "name": "rewin0087",
+    "url": "https://github.com/rewin0087"
+  },
+  "homepage": "https://rewin0087.github.io/claude-code-ticket-plan/",
+  "repository": "https://github.com/rewin0087/claude-code-ticket-plan",
+  "license": "MIT",
+  "keywords": [
+    "implementation-plan",
+    "planning",
+    "ticket",
+    "gitlab",
+    "github",
+    "refactor",
+    "bugfix",
+    "claude-code",
+    "skill",
+    "approach-comparison",
+    "multi-agent"
+  ]
+}
