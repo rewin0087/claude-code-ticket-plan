@@ -1,4 +1,4 @@
-"""HtmlBuilder: put the report payload into templates/implementation-report.html: one self-contained page."""
+"""HtmlBuilder: put a payload into a page template (the implementation report or the plan review): one self-contained page."""
 import json
 import os
 

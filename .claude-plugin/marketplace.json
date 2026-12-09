@@ -10,7 +10,7 @@
       "name": "ticket-plan",
       "source": "./",
       "description": "Explore, plan, refine, approve and implement a ticket: agents compare approaches; todos, risks, QA and review notes; then a scoped implementation with an HTML report of coverage, diff and suggestions.",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "category": "development",
       "keywords": [
         "implementation-plan",

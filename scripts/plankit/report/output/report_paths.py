@@ -2,6 +2,7 @@
 
   .plans/.context/report-<ticket>.json   the data Claude writes (scan cache folder: kept out of git)
   .plans/reports/<ticket>-run<N>.html    the report for run N, plus the data it was built from (.json)
+  .plans/reports/<ticket>-plan-v<N>.html the plan review page for version N (report and approve)
 """
 import os
 
@@ -17,6 +18,9 @@ class ReportPaths(object):
 
     def report_file(self, ticket, run):
         return os.path.join(self.root, PLANS_DIR, REPORTS_DIR, "%s-run%d.html" % (ticket, run))
+
+    def plan_review_file(self, ticket, version):
+        return os.path.join(self.root, PLANS_DIR, REPORTS_DIR, "%s-plan-v%d.html" % (ticket, version))
 
     def relative(self, path):
         return os.path.relpath(path, self.root)

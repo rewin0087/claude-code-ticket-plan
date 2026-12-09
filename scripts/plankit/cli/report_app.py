@@ -43,6 +43,6 @@ def main(argv=None):
         print("----- %d WARNING(S): fix them in the data and run report.py again, or say why not -----" % len(out["warnings"]))
         for w in out["warnings"]:
             print("  - %s" % w)
-    if not a.no_open and not Browser.open(out["path"]):
+    if not a.no_open and Browser.open(out["path"]) is False:
         print("OPEN    could not open a browser: open the URL above")
     return 0

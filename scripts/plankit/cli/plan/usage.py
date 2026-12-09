@@ -9,8 +9,9 @@ USAGE = """Manage /ticket-plan plan files in .plans/.
   plan.py check <ticket> --stage draft|refine|approve [--allow-open]
   plan.py stamp <ticket> --status draft|refined [--note N] [--no-bump]   version, date and revision log
   plan.py rename <ticket> --title T           new title -> new file name (and front matter title)
-  plan.py approve <ticket> [--allow-open] [--no-copy] [--part both|summary|ticket]
-                                              final check, mark approved, copy Part 3 + Part 2
+  plan.py review <ticket> [--no-open]         write and open the review page: the whole plan, to comment on and approve
+  plan.py approve <ticket> [--allow-open] [--no-copy] [--part both|summary|ticket] [--no-review] [--no-open]
+                                              final check, mark approved, copy Part 3 + Part 2, open the page pre-approved
   plan.py summary <ticket> [--part summary|ticket|both] [--copy]   print (and copy) Part 3 / Part 2
   plan.py list                                every plan, newest first
 

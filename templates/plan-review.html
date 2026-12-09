@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" id="hljs-light" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<link rel="stylesheet" id="hljs-dark" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" disabled>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+/* Same tokens as the implementation report, so the two pages look like one tool. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f6; --border: #dde1e7; --text: #1c2330;
+  --muted: #5d6878; --accent: #3b5bdb; --accent-soft: #e7ecff;
+  --ok: #2f9e44; --ok-soft: #e9f8ee; --warn: #b7791f; --warn-soft: #fff4dc; --bad: #d32f2f; --bad-soft: #fdecec;
+  --q: #1971c2; --q-soft: #e7f1fb; --note: #6b7280;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1218; --panel: #161a22; --panel-2: #1c212b; --border: #2a303c; --text: #e3e7ee;
+    --muted: #97a1b2; --accent: #7c95ff; --accent-soft: #232b48;
+    --ok: #56d17a; --ok-soft: #12261a; --warn: #e3b341; --warn-soft: #2e2612; --bad: #ff7b7b; --bad-soft: #2c1517;
+    --q: #6cb0f5; --q-soft: #14243a; --note: #97a1b2; --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1218; --panel: #161a22; --panel-2: #1c212b; --border: #2a303c; --text: #e3e7ee;
+  --muted: #97a1b2; --accent: #7c95ff; --accent-soft: #232b48;
+  --ok: #56d17a; --ok-soft: #12261a; --warn: #e3b341; --warn-soft: #2e2612; --bad: #ff7b7b; --bad-soft: #2c1517;
+  --q: #6cb0f5; --q-soft: #14243a; --note: #97a1b2; --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.55 var(--sans); }
+a { color: var(--accent); }
+code, pre { font-family: var(--mono); font-size: 12.5px; }
+button, select, textarea { font: inherit; color: inherit; }
+
+/* top bar */
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.topbar .title { font-weight: 650; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 52vw; }
+.spacer { flex: 1; }
+.mono-chip { font-family: var(--mono); font-size: 12px; background: var(--panel-2); border: 1px solid var(--border); padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+.pill { padding: 2px 10px; border-radius: 999px; font-weight: 650; font-size: 12px; color: #fff; background: var(--note); white-space: nowrap; }
+.pill.draft { background: var(--note); } .pill.refined { background: var(--q); }
+.pill.approved, .pill.implementing, .pill.implemented { background: var(--ok); }
+.btn { border: 1px solid var(--border); background: var(--panel); padding: 5px 10px; border-radius: 7px; cursor: pointer;
+  font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.sm { padding: 2px 8px; font-size: 12px; }
+.menu-btn { display: none; }
+
+/* layout */
+.layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); height: calc(100vh - 51px); }
+.sidebar { border-right: 1px solid var(--border); background: var(--panel); overflow: auto; padding: 10px 0 40px; }
+.main { overflow: auto; padding: 18px 22px 120px; scroll-padding-top: 12px; }
+.wrap { max-width: 980px; margin: 0 auto; }
+.side-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 10px 14px 4px; }
+.side-item { display: flex; gap: 8px; align-items: center; padding: 4px 14px 4px 22px; cursor: pointer; font-size: 13px; border-left: 3px solid transparent; }
+.side-item:hover { background: var(--panel-2); }
+.side-item.current { background: var(--accent-soft); border-left-color: var(--accent); }
+.side-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnt { font-size: 11px; font-weight: 700; min-width: 18px; text-align: center; border-radius: 999px; background: var(--accent); color: #fff; padding: 0 5px; }
+.cnt.plan { background: var(--warn); }
+.side-c { padding: 6px 14px; font-size: 12.5px; cursor: pointer; border-bottom: 1px solid var(--border); }
+.side-c:hover { background: var(--panel-2); }
+.side-c .loc { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* review card */
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.card > header { padding: 11px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.card > header h2 { margin: 0; font-size: 15px; flex: 1; min-width: 160px; }
+.card.collapsed > .body { display: none; }
+.card.collapsed > header { border-bottom: 0; }
+.card .body { padding: 12px 16px 14px; }
+.review { border-width: 2px; }
+.review.is-approved { border-color: var(--ok); }
+.review .status { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.review .status .ico { font-size: 22px; line-height: 1; }
+.review .status b { font-size: 15px; }
+.review .status .sub { color: var(--muted); font-size: 13px; }
+.glance { display: flex; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
+.glance .g { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.glance .g .n { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.glance .g .l { font-size: 11.5px; color: var(--muted); }
+.glance .g.warn { border-color: var(--warn); } .glance .g.warn .n { color: var(--warn); }
+.decide { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
+.decide .lbl { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-right: 4px; }
+.decide .btn { padding: 7px 14px; font-weight: 600; }
+.decide .btn.on.approve { background: var(--ok); border-color: var(--ok); color: #fff; }
+.decide .btn.on.changes { background: var(--bad); border-color: var(--bad); color: #fff; }
+textarea.box { width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font: 13.5px/1.45 var(--sans); }
+.cmdbox { margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.cmdbox .ch { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+.cmdbox .ch .what { flex: 1; font-size: 13px; }
+.cmdbox pre { margin: 0; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
+.cmdbox .none { padding: 10px 12px; color: var(--muted); font-size: 13px; }
+.howto { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.meta { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.meta b { color: var(--text); font-weight: 600; }
+
+/* plan content */
+.part-h { display: flex; align-items: center; gap: 10px; margin: 26px 0 10px; }
+.part-h h1 { margin: 0; font-size: 18px; }
+.part-h .rule { flex: 1; height: 1px; background: var(--border); }
+.part-h .hint { font-size: 12px; color: var(--muted); }
+.sec > header { cursor: pointer; }
+.sec > header .chev { color: var(--muted); transition: transform .15s; }
+.sec.collapsed > header .chev { transform: rotate(-90deg); }
+.md { overflow-wrap: anywhere; }
+.md p { margin: 6px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 24px; }
+.md li { margin: 3px 0; }
+.md li > .md > p:first-child, .md li > p:first-child { margin-top: 0; }
+.md li > .md > p:last-child { margin-bottom: 0; }
+.md h3 { font-size: 14.5px; margin: 16px 0 6px; } .md h4, .md h5, .md h6 { font-size: 13.5px; margin: 12px 0 4px; }
+.md code { background: var(--panel-2); border: 1px solid var(--border); padding: 0 4px; border-radius: 4px; font-size: 12px; }
+.md blockquote { margin: 8px 0; padding: 2px 12px; border-left: 3px solid var(--border); color: var(--muted); }
+.md hr { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+.md table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+.md th, .md td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+.md th { background: var(--panel-2); font-weight: 650; }
+.tablewrap { overflow-x: auto; }
+.codebox { position: relative; }
+.codebox pre { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; overflow: auto; margin: 6px 0; }
+.codebox pre code { background: none; border: 0; padding: 0; font-size: 12.5px; }
+.codebox .copy { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity .15s; padding: 2px 8px; font-size: 11.5px; }
+.codebox:hover .copy { opacity: 1; }
+.cbx { display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1.5px solid var(--muted); border-radius: 4px;
+  font-size: 11px; line-height: 1; margin-right: 6px; vertical-align: -2px; }
+.cbx.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+li.task { list-style: none; margin-left: -20px; }
+.pcomment { margin: 6px 0; padding: 6px 10px; border-radius: 7px; background: var(--warn-soft); border: 1px solid var(--warn); font-size: 13px; }
+.pcomment b { color: var(--warn); }
+
+/* commentable units: a '+' in the gutter, like a code review */
+.u { position: relative; border-radius: 6px; }
+.u > .add { position: absolute; left: -30px; top: 1px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font-weight: 700; line-height: 18px; text-align: center; cursor: pointer; opacity: 0; transition: opacity .1s; padding: 0; }
+.u:hover > .add, .u > .add:focus { opacity: 1; }
+.u:hover { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.u.has { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+li.u > .add { left: -54px; }
+li.task.u > .add { left: -34px; }
+tr.u > td:first-child { position: relative; }
+tr.u .add { position: absolute; left: -30px; top: 4px; width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--accent);
+  background: var(--accent); color: #fff; font-weight: 700; line-height: 18px; cursor: pointer; opacity: 0; padding: 0; }
+tr.u:hover .add { opacity: 1; }
+.body .md { padding-left: 30px; margin-left: -30px; }
+.optchoose { margin-left: 8px; vertical-align: 1px; }
+.tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 650; line-height: 19px; vertical-align: 1px; }
+.tag.chosen { background: var(--ok); color: #fff; } .tag.picked { background: var(--accent); color: #fff; }
+
+/* comments */
+.cmts { margin: 4px 0 8px; }
+.cm { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--panel); padding: 7px 10px; margin: 6px 0;
+  box-shadow: var(--shadow); font-size: 13.5px; }
+.cm.question { border-left-color: var(--q); } .cm.note { border-left-color: var(--note); } .cm.change { border-left-color: var(--bad); }
+.cm .h { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.cm .h .k { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+.cm.change .k { color: var(--bad); } .cm.question .k { color: var(--q); } .cm.note .k { color: var(--note); }
+.cm .h .sp { flex: 1; }
+.cm .t { white-space: pre-wrap; }
+.cm.focus { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 4px var(--accent); }
+.editor { border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); padding: 8px; margin: 6px 0; box-shadow: var(--shadow); }
+.editor .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.editor .quote { font-size: 12px; color: var(--muted); margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kinds { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.kinds button { border: 0; background: var(--panel); padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.kinds button + button { border-left: 1px solid var(--border); }
+.kinds button.on { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+td .cmts, td .editor { white-space: normal; }
+tr.crow > td { border: 0 !important; padding: 0 0 4px 0 !important; background: transparent !important; }
+
+/* overlays */
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px;
+  border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50; }
+.toast.show { opacity: 1; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; z-index: 60; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px; min-width: 300px; max-width: 92vw; }
+.modal h2 { margin: 0 0 10px; font-size: 16px; }
+.modal td { padding: 3px 10px 3px 0; font-size: 13px; }
+kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--panel-2); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  .sidebar { position: fixed; inset: 51px 0 0 0; z-index: 25; transform: translateX(-100%); transition: transform .2s; width: min(320px, 90vw); }
+  .sidebar.open { transform: none; box-shadow: var(--shadow); }
+  .main { padding: 12px 16px 80px; overflow: visible; }
+  .menu-btn { display: inline-flex; }
+  .hide-sm { display: none !important; }
+  .u > .add, tr.u .add { opacity: .55; left: auto; right: 0; top: 0; }
+  li.u > .add, li.task.u > .add { left: auto; right: 0; }
+  .body .md { padding-left: 0; margin-left: 0; }
+  .topbar .title { max-width: 60vw; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="btn menu-btn" id="menuBtn" aria-label="Toggle the outline">☰</button>
+  <div class="title" id="tTitle"></div>
+  <span class="pill" id="tStatus"></span>
+  <span class="mono-chip hide-sm" id="tBranch" title="Branch"></span>
+  <div class="spacer"></div>
+  <span class="muted hide-sm" id="tCount" style="font-size:12.5px"></span>
+  <button class="btn primary" id="copyCmd" title="Copy the /ticket-plan command for your decision and comments (c)">Copy command</button>
+  <button class="btn" id="themeBtn" title="Toggle theme (t)">◐</button>
+  <button class="btn" id="helpBtn" title="How this works (?)">?</button>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main" id="main"><div class="wrap" id="content"></div></main>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="help">
+  <div class="modal">
+    <h2>Reviewing the plan</h2>
+    <p style="max-width:520px;font-size:13.5px">Hover any paragraph, list item, table row or code block and click <b>+</b> to comment on it, or use
+      <b>Comment</b> on a section. Pick an approach option with <b>Choose</b>. Then decide at the top and paste the copied command into Claude Code:
+      it refines the plan with your comments, approves it, or both. Your comments stay in this browser until you clear them.</p>
+    <table>
+      <tr><td><kbd>c</kbd></td><td>Copy the command</td></tr>
+      <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>Next / previous comment</td></tr>
+      <tr><td><kbd>t</kbd></td><td>Toggle theme</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close / cancel</td></tr>
+    </table>
+  </div>
+</div>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var META = DATA.meta, PARTS = DATA.parts || [], OPTIONS = DATA.options || [], DECISION = DATA.decision || null;
+  var PLAN_COMMENTS = DATA.comments || [], QUESTIONS = DATA.questions || [];
+  var APPROVED = ["approved", "implementing", "implemented"].indexOf(META.status) >= 0;
+  var KINDS = { change: "Change", question: "Question", note: "Note" };
+  var STORE_KEY = "ticket-plan:review:" + META.repo + ":" + META.ticket + ":v" + META.version;
+
+  // ---------- storage (best effort: the page works without it) ----------
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { store = {}; }
+  store.comments = store.comments || [];
+  if (store.decision === undefined) store.decision = APPROVED ? "approve" : null;   // approve's page starts pre-approved
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+  function pref(k, v) {
+    try { if (v === undefined) return localStorage.getItem("ticket-plan:pref:" + k); localStorage.setItem("ticket-plan:pref:" + k, v); } catch (e) {}
+    return null;
+  }
+
+  // ---------- helpers ----------
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : null; }
+  function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 1700); }
+  function copy(text) {
+    function fallback() { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("Copied"); } catch (e) { toast("Copy failed: select the text and copy it"); } ta.remove(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Copied"); }, fallback); else fallback();
+  }
+  function hl(code, lang) {
+    if (window.hljs && lang && hljs.getLanguage(lang)) { try { return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value; } catch (e) {} }
+    return esc(code);
+  }
+  function plain(s) {   // markdown source -> one line of plain text, for quotes
+    return String(s || "").replace(/^\s*([-*+]|\d+[.)])\s+/, "").replace(/^\[[ xX]\]\s+/, "").replace(/^#+\s+/, "").replace(/^>+\s?/gm, "")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "").replace(/\|/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function clip(s, n) { s = plain(s); n = n || 70; return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+  // ---------- markdown: enough for a plan (headings, lists, tasks, tables, fences, quotes) ----------
+  function inline(s) {
+    var codes = [];
+    s = String(s).replace(/`([^`]+)`/g, function (_, c) { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+    s = esc(s).replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) {
+      var raw = u.replace(/&amp;/g, "&"); return safeUrl(raw) ? '<a href="' + esc(raw) + '" target="_blank" rel="noopener">' + t + "</a>" : t; });
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, function (m, pre, u) { return pre + '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>"; });
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>").replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, "$1<em>$2</em>");
+    return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + esc(codes[+i]) + "</code>"; });
+  }
+  var LIST = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  function indentOf(l) { return l.match(/^\s*/)[0].length; }
+  function isFence(l) { return /^\s*(```|~~~)/.test(l); }
+  function startsBlock(l) { return isFence(l) || /^#{1,6}\s/.test(l) || LIST.test(l) || /^\s*>/.test(l) || /^\s*\|/.test(l) || /^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l); }
+
+  // -> [{t, src, ...}]: the top-level blocks of a markdown text
+  function parse(src) {
+    var L = String(src || "").replace(/\t/g, "    ").split("\n"), i = 0, out = [];
+    while (i < L.length) {
+      var ln = L[i];
+      if (!ln.trim()) { i++; continue; }
+      if (/^\s*<!--/.test(ln)) { while (i < L.length && L[i].indexOf("-->") < 0) i++; i++; continue; }
+      var f = ln.match(/^(\s*)(`{3,}|~{3,})\s*([\w+#.-]*)/);
+      if (f) {
+        var ind = f[1].length, mark = f[2], code = [], start = i; i++;
+        while (i < L.length && !(L[i].trim().indexOf(mark) === 0 && !L[i].trim().slice(mark.length).trim())) { code.push(L[i].slice(Math.min(ind, indentOf(L[i])))); i++; }
+        i++; out.push({ t: "code", lang: f[3], code: code.join("\n"), src: L.slice(start, i).join("\n") }); continue;
+      }
+      var h = ln.match(/^(#{1,6})\s+(.*)$/);
+      if (h) { out.push({ t: "h", level: h[1].length, text: h[2].trim(), src: ln }); i++; continue; }
+      if (/^\s*>>/.test(ln)) { out.push({ t: "pc", text: ln.replace(/^\s*>>\s?/, ""), src: ln }); i++; continue; }
+      if (/^\s*>/.test(ln)) { var q = []; while (i < L.length && /^\s*>/.test(L[i]) && !/^\s*>>/.test(L[i])) { q.push(L[i].replace(/^\s*>\s?/, "")); i++; } out.push({ t: "quote", body: q.join("\n"), src: q.join("\n") }); continue; }
+      if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(ln)) { out.push({ t: "hr", src: ln }); i++; continue; }
+      if (/^\s*\|/.test(ln) && i + 1 < L.length && /^\s*\|?\s*:?-{2,}/.test(L[i + 1])) {
+        var cells = function (r) { return r.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map(function (c) { return c.trim().replace(/\\\|/g, "|"); }); };
+        var head = cells(ln), rows = []; i += 2;
+        while (i < L.length && /^\s*\|/.test(L[i])) { rows.push({ cells: cells(L[i]), src: L[i] }); i++; }
+        out.push({ t: "table", head: head, rows: rows, src: ln }); continue;
+      }
+      var m = ln.match(LIST);
+      if (m) {
+        var base = m[1].length, items = [], it = null;
+        while (i < L.length) {
+          var l = L[i], mm = l.match(LIST);
+          if (mm && mm[1].length === base) { it = { lines: [mm[3]], src: [l], ordered: /\d/.test(mm[2]), cind: mm[1].length + mm[2].length + 1 }; items.push(it); i++; continue; }
+          if (!l.trim()) {
+            var j = i + 1; while (j < L.length && !L[j].trim()) j++;
+            if (j < L.length && (indentOf(L[j]) > base)) { it.lines.push(""); it.src.push(""); i++; continue; }
+            break;
+          }
+          if (indentOf(l) > base) { it.lines.push(l.slice(Math.min(it.cind, indentOf(l)))); it.src.push(l); i++; continue; }
+          if (!startsBlock(l) && L[i - 1].trim()) { it.lines.push(l.trim()); it.src.push(l); i++; continue; }
+          break;
+        }
+        out.push({ t: "list", ordered: items[0].ordered, items: items.map(function (x) { return { body: x.lines.join("\n"), src: x.src.join("\n") }; }), src: "" });
+        continue;
+      }
+      var p = []; while (i < L.length && L[i].trim() && !(p.length && startsBlock(L[i])) && !/^\s*>>/.test(L[i])) { p.push(L[i].trim()); i++; }
+      if (!p.length) { p.push(ln.trim()); i++; }
+      out.push({ t: "p", text: p.join(" "), src: p.join("\n") });
+    }
+    return out;
+  }
+  function codeBlock(code, lang) {
+    return '<div class="codebox"><button class="btn copy" data-copy>Copy</button><pre><code class="hljs">' + hl(code, lang) + "</code></pre></div>";
+  }
+  function taskHtml(body) {
+    var m = body.match(/^\[([ xX])\]\s+/);
+    if (!m) return null;
+    return { done: m[1] !== " ", rest: body.slice(m[0].length) };
+  }
+  function itemInner(body) {
+    var task = taskHtml(body), b = task ? task.rest : body;
+    var blocks = parse(b), first = blocks[0];
+    var h = "";
+    if (task) h += '<span class="cbx' + (task.done ? " on" : "") + '">' + (task.done ? "✓" : "") + "</span>";
+    if (first && first.t === "p") { h += inline(first.text); blocks = blocks.slice(1); }
+    if (blocks.length) h += blocks.map(blockHtml).join("");
+    return { html: h, task: !!task };
+  }
+  function blockHtml(b) {   // a block, rendered without comment controls (nested content)
+    if (b.t === "code") return codeBlock(b.code, b.lang);
+    if (b.t === "h") return "<h" + Math.max(3, b.level) + ">" + inline(b.text) + "</h" + Math.max(3, b.level) + ">";
+    if (b.t === "pc") return '<div class="pcomment"><b>&gt;&gt; In the plan:</b> ' + inline(b.text) + "</div>";
+    if (b.t === "quote") return "<blockquote>" + mdHtml(b.body) + "</blockquote>";
+    if (b.t === "hr") return "<hr>";
+    if (b.t === "table") return '<div class="tablewrap"><table><thead><tr>' + b.head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      b.rows.map(function (r) { return "<tr>" + r.cells.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    if (b.t === "list") return "<" + (b.ordered ? "ol" : "ul") + ">" + b.items.map(function (x) { var r = itemInner(x.body); return '<li' + (r.task ? ' class="task"' : "") + ">" + r.html + "</li>"; }).join("") + "</" + (b.ordered ? "ol" : "ul") + ">";
+    return "<p>" + inline(b.text) + "</p>";
+  }
+  function mdHtml(src) { return parse(src).map(blockHtml).join(""); }
+
+  // ---------- the developer's comments on this version ----------
+  var UIDS = {}, UNITS = {};   // per-section counters; unit key -> {sec, label, question}
+  function commentsAt(key) { return store.comments.filter(function (c) { return c.unit === key; }); }
+  function commentsIn(sec) { return store.comments.filter(function (c) { return c.sec === sec; }); }
+  var editing = null;        // unit key whose editor is open, or "edit:<comment id>"
+
+  function commentHtml(c) {
+    return '<div class="cm ' + esc(c.kind) + '" id="cm-' + c.id + '" data-cid="' + c.id + '"><div class="h"><span class="k">' + esc(KINDS[c.kind] || c.kind) + "</span>" +
+      '<span class="sp"></span><button class="btn sm" data-edit="' + c.id + '">Edit</button><button class="btn sm" data-del="' + c.id + '">Delete</button></div>' +
+      '<div class="t">' + esc(c.text) + "</div></div>";
+  }
+  function editorHtml(key, c) {
+    var kind = c ? c.kind : (UNITS[key] && UNITS[key].question ? "question" : "change");
+    return '<div class="editor" data-ekey="' + esc(key) + '"' + (c ? ' data-cid="' + c.id + '"' : "") + '>' +
+      '<div class="quote">On: ' + esc(UNITS[key] ? UNITS[key].label : "") + "</div>" +
+      '<textarea class="box" placeholder="What should change, or what do you want to ask?">' + esc(c ? c.text : "") + "</textarea>" +
+      '<div class="row"><span class="kinds">' + Object.keys(KINDS).map(function (k) { return '<button data-kind="' + k + '"' + (k === kind ? ' class="on"' : "") + ">" + KINDS[k] + "</button>"; }).join("") + "</span>" +
+      '<span class="spacer"></span><button class="btn sm" data-cancel>Cancel</button><button class="btn sm primary" data-save>' + (c ? "Update" : "Comment") + "</button>" +
+      '<span class="muted" style="font-size:11.5px">⌘/Ctrl+Enter</span></div></div>';
+  }
+  function threadHtml(key) {
+    var h = commentsAt(key).map(function (c) { return editing === "edit:" + c.id ? editorHtml(key, c) : commentHtml(c); }).join("");
+    if (editing === key) h += editorHtml(key, null);
+    return h ? '<div class="cmts">' + h + "</div>" : "";
+  }
+  function unit(sec, label, extra) {
+    UIDS[sec] = (UIDS[sec] || 0) + 1;
+    var key = sec + ":" + UIDS[sec];
+    UNITS[key] = { sec: sec, label: label, question: extra && extra.question };
+    return key;
+  }
+  function addBtn(key) { return '<button class="add" data-add="' + esc(key) + '" title="Comment on this">+</button>'; }
+
+  // a section's body with a '+' on every block, list item and table row
+  function sectionBody(s) {
+    var blocks = parse(s.body), h = "", isQ = s.key === "questions", isOpt = s.key === "options";
+    blocks.forEach(function (b) {
+      if (b.t === "list") {
+        h += "<" + (b.ordered ? "ol" : "ul") + ">" + b.items.map(function (x) {
+          var r = itemInner(x.body), key = unit(s.id, s.heading + " › " + clip(x.body), { question: isQ });
+          var has = commentsAt(key).length || editing === key;
+          return '<li class="u' + (r.task ? " task" : "") + (has ? " has" : "") + '" data-unit="' + esc(key) + '">' + addBtn(key) + r.html + threadHtml(key) + "</li>";
+        }).join("") + "</" + (b.ordered ? "ol" : "ul") + ">";
+      } else if (b.t === "table") {
+        var n = b.head.length;
+        h += '<div class="tablewrap" style="padding-left:30px;margin-left:-30px"><table><thead><tr>' + b.head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+          b.rows.map(function (r) {
+            var key = unit(s.id, s.heading + " › " + clip(r.cells.filter(Boolean).slice(0, 2).join(" · ")));
+            var th = threadHtml(key);
+            return '<tr class="u' + (commentsAt(key).length ? " has" : "") + '" data-unit="' + esc(key) + '">' + r.cells.map(function (c, i) { return "<td>" + (i === 0 ? addBtn(key) : "") + inline(c) + "</td>"; }).join("") + "</tr>" +
+              (th ? '<tr class="crow"><td colspan="' + n + '">' + th + "</td></tr>" : "");
+          }).join("") + "</tbody></table></div>";
+      } else if (b.t === "pc") {
+        h += blockHtml(b);
+      } else {
+        var opt = isOpt && b.t === "h" ? b.text.match(/^([A-Za-z])\s*[·:.\-–—)]\s*(.+)$/) : null;
+        var key = unit(s.id, s.heading + " › " + (opt ? opt[1].toUpperCase() + " · " + clip(opt[2], 50) : clip(b.src)));
+        var inner = blockHtml(b);
+        if (opt) inner = inner.replace(/<\/h(\d)>$/, function (m) { return optionControls(opt[1].toUpperCase()) + m; });
+        h += '<div class="u' + (commentsAt(key).length ? " has" : "") + '" data-unit="' + esc(key) + '">' + addBtn(key) + inner + threadHtml(key) + "</div>";
+      }
+    });
+    return '<div class="md">' + (h || '<p class="muted">Empty.</p>') + "</div>";
+  }
+  function optionControls(id) {
+    var chosen = DECISION && DECISION.id === id, picked = store.choose === id;
+    if (chosen) return ' <span class="tag chosen optchoose"' + (store.choose ? ' style="opacity:.55" title="Chosen in the plan; you picked ' + esc(store.choose) + '"' : "") + ">Chosen</span>";
+    if (picked) return ' <span class="tag picked optchoose">Your choice</span> <button class="btn sm optchoose" data-choose="">Undo</button>';
+    return ' <button class="btn sm optchoose" data-choose="' + id + '" title="Make ' + id + ' the chosen approach (>> choose ' + id + ')">Choose ' + id + "</button>";
+  }
+
+  // ---------- the command to paste ----------
+  var SEC_ORDER = {}; PARTS.forEach(function (p) { p.sections.forEach(function (s) { SEC_ORDER[s.id] = Object.keys(SEC_ORDER).length; }); });
+  function place(key) {   // where a unit is in the plan: section order, then its number in the section
+    var i = key.lastIndexOf(":"); return (SEC_ORDER[key.slice(0, i)] || 0) * 100000 + (+key.slice(i + 1) || 0);
+  }
+  function feedbackLines() {
+    var out = [];
+    if (store.choose) out.push(">> choose " + store.choose);
+    store.comments.slice().sort(function (a, b) { return place(a.unit) - place(b.unit); }).forEach(function (c) {
+      var where = c.label || (UNITS[c.unit] || {}).label || c.sec;
+      out.push(">> [" + where.replace(/\s+/g, " ") + "] " + c.kind + ": " + c.text.replace(/\s*\n\s*/g, " / ").trim());
+    });
+    return out;
+  }
+  function command() {
+    var t = META.ticket, fb = feedbackLines(), overall = (store.overall || "").trim(), has = fb.length || overall, d = store.decision;
+    var head = "From the plan review page (v" + META.version + ", " + META.status + "):";
+    function block(extra) {
+      var lines = [head].concat(extra || []).concat(fb);
+      if (overall) lines.push("Overall: " + overall.replace(/\s*\n\s*/g, " / "));
+      return lines.join("\n");
+    }
+    if (APPROVED) {
+      if (d === "changes") {
+        if (!has) return { none: "Say why you're withdrawing the approval: add a comment, or write it in the box above." };
+        return { cmd: "/ticket-plan refine " + t + "\n" + block(["Approval withdrawn: refine the plan; don't approve it yet."]),
+                 what: "Withdraw the approval: refine with your comments. The plan goes back to refined and must be approved again before implement." };
+      }
+      if (has) return { cmd: "/ticket-plan refine " + t + " --approve\n" + block(), what: "Keep it approved after your changes: refine with your comments, then approve again." };
+      if (META.status === "implemented") return { none: "Approved and implemented. Nothing to change: comment above to refine it again." };
+      return { cmd: "/ticket-plan implement " + t, what: "Approved as it is: build it." };
+    }
+    if (d === "approve") {
+      if (has) return { cmd: "/ticket-plan refine " + t + " --approve\n" + block(), what: "Approve with your comments: refine with them first, then approve." };
+      return { cmd: "/ticket-plan approve " + t, what: "Approve the plan as it is." };
+    }
+    if (d === "changes" && !has) return { none: "Add at least one comment, or write what should change in the box above." };
+    if (has) return { cmd: "/ticket-plan refine " + t + "\n" + block(), what: "Request changes: refine the plan with your comments. Review it again afterwards." };
+    return { none: "Choose Approve or Request changes, or add comments on the plan." };
+  }
+
+  // ---------- rendering ----------
+  var collapsed = {};
+  PARTS.forEach(function (p) { if (/^logs?$/i.test(p.title)) p.sections.forEach(function (s) { collapsed[s.id] = true; }); });
+
+  function reviewCard() {
+    var reqs = (DATA.requirements || []).length, todos = DATA.todos || [], done = todos.filter(function (x) { return x.done; }).length;
+    var dec = DECISION ? DECISION.id + (OPTIONS.length ? " of " + OPTIONS.map(function (o) { return o.id; }).join("/") : "") : "none";
+    var g = function (n, l, target, warn) { return '<div class="g' + (warn ? " warn" : "") + '" data-goto="' + esc(target || "") + '"><div class="n">' + esc(n) + '</div><div class="l">' + esc(l) + "</div></div>"; };
+    var secOf = function (k) { var x = null; PARTS.forEach(function (p) { p.sections.forEach(function (s) { if (s.key === k && !x) x = s.id; }); }); return x; };
+    var st = APPROVED
+      ? '<div class="ico">✅</div><div><b>Approved · v' + esc(META.version) + (META.approved ? " on " + esc(META.approved) : "") + '</b><div class="sub">This page starts pre-approved. Keep the approval, comment to refine it and approve again, or withdraw it. Implement only runs on an approved plan.</div></div>'
+      : '<div class="ico">📝</div><div><b>' + esc(META.status.charAt(0).toUpperCase() + META.status.slice(1)) + " · v" + esc(META.version) + ' · not approved yet</b><div class="sub">Read the plan, comment on anything that should change, then approve or request changes.</div></div>';
+    var c = command();
+    var h = '<div class="card review' + (APPROVED ? " is-approved" : "") + '" id="review"><div class="status">' + st + "</div><div class=\"body\">" +
+      '<div class="glance">' + g(reqs, "requirements", secOf("requirements")) + g(todos.length + (APPROVED && done ? " · " + done + " done" : ""), "todos", secOf("todos")) +
+      g(dec, "approach chosen", secOf("options")) + g(QUESTIONS.length, "open questions", secOf("questions"), QUESTIONS.length) +
+      g(PLAN_COMMENTS.length, "'>>' comments in the file", "", PLAN_COMMENTS.length) + g(store.comments.length + (store.choose ? 1 : 0), "your comments", "", false) + "</div>" +
+      '<div class="decide"><span class="lbl">Your decision</span>' +
+      '<button class="btn approve' + (store.decision === "approve" ? " on" : "") + '" data-decide="approve">✓ ' + (APPROVED ? "Keep approved" : "Approve") + "</button>" +
+      '<button class="btn changes' + (store.decision === "changes" ? " on" : "") + '" data-decide="changes">' + (APPROVED ? "↺ Withdraw approval" : "✎ Request changes") + "</button>" +
+      (store.comments.length || store.choose || store.overall ? '<span class="spacer"></span><button class="btn sm" id="clearAll">Clear my comments</button>' : "") + "</div>" +
+      '<textarea class="box" id="overall" placeholder="Overall comment (optional): anything about the plan as a whole">' + esc(store.overall || "") + "</textarea>" +
+      '<div class="cmdbox"><div class="ch"><span class="what">' + esc(c.what || "No command yet") + "</span>" + (c.cmd ? '<button class="btn sm primary" data-copycmd>Copy</button>' : "") + "</div>" +
+      (c.cmd ? "<pre>" + esc(c.cmd) + "</pre>" : '<div class="none">' + esc(c.none) + "</div>") + "</div>" +
+      '<div class="howto">Paste the command into Claude Code. Comments are kept in this browser for v' + esc(META.version) + " only; a new version gets a new page.</div>" +
+      '<div class="meta"><span>Type <b>' + esc(META.type) + "</b></span><span>Branch <b>" + esc(META.branch) + "</b></span><span>Plan <b>" + esc(META.plan_file) + "</b></span>" +
+      (META.created ? "<span>Created <b>" + esc(META.created) + "</b></span>" : "") + (META.updated ? "<span>Updated <b>" + esc(META.updated) + "</b></span>" : "") +
+      "<span>Page built <b>" + esc(META.generated) + "</b></span></div>" +
+      (PLAN_COMMENTS.length ? '<div class="pcomment" style="margin-top:10px"><b>The plan file has ' + PLAN_COMMENTS.length + " open '>>' comment(s).</b> Refine handles them along with yours; approve runs refine on them first.</div>" : "") +
+      "</div></div>";
+    return h;
+  }
+  function render() {
+    UIDS = {}; UNITS = {};
+    var y = $("#main").scrollTop, h = reviewCard();
+    if (DATA.intro) h += '<div class="card"><div class="body md">' + mdHtml(DATA.intro) + "</div></div>";
+    PARTS.forEach(function (p, pi) {
+      var hint = /part 1/i.test(p.title) ? "what Claude implements from" : /part 2/i.test(p.title) ? "the ticket body" : /part 3/i.test(p.title) ? "the intro" : /^logs?$/i.test(p.title) ? "written by the scripts" : "";
+      h += '<div class="part-h" id="part-' + pi + '"><h1>' + inline(p.title) + '</h1><span class="rule"></span>' + (hint ? '<span class="hint">' + esc(hint) + "</span>" : "") + "</div>";
+      p.sections.forEach(function (s) {
+        var key = unit(s.id, s.heading), n = commentsIn(s.id).length;
+        h += '<div class="card sec' + (collapsed[s.id] ? " collapsed" : "") + '" id="s-' + esc(s.id) + '"><header data-toggle="' + esc(s.id) + '"><span class="chev">▾</span><h2>' + inline(s.heading) + "</h2>" +
+          (n ? '<span class="cnt">' + n + "</span>" : "") +
+          '<button class="btn sm" data-add="' + esc(key) + '" title="Comment on the whole section">💬 Comment</button></header>' +
+          '<div class="body">' + (commentsAt(key).length || editing === key ? '<div data-unit="' + esc(key) + '">' + threadHtml(key) + "</div>" : "") + sectionBody(s) + "</div></div>";
+      });
+    });
+    $("#content").innerHTML = h;
+    renderSide(); renderTop();
+    $("#main").scrollTop = y;
+    var ed = $(".editor textarea"); if (ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+  }
+  function renderTop() {
+    var n = store.comments.length + (store.choose ? 1 : 0);
+    $("#tCount").textContent = n ? n + " comment" + (n === 1 ? "" : "s") : "";
+  }
+  function renderSide() {
+    var h = '<div class="side-h">Outline</div><div class="side-item" data-goto="review"><span class="nm">' + (APPROVED ? "✅ Approval" : "📝 Your review") + "</span></div>";
+    PARTS.forEach(function (p, pi) {
+      h += '<div class="side-h" data-goto="part-' + pi + '" style="cursor:pointer">' + esc(p.title) + "</div>";
+      p.sections.forEach(function (s) {
+        var n = commentsIn(s.id).length, pc = PLAN_COMMENTS.filter(function (c) { return c.section === s.heading; }).length;
+        h += '<div class="side-item" data-goto="s-' + esc(s.id) + '"><span class="nm">' + esc(s.heading) + "</span>" +
+          (pc ? '<span class="cnt plan" title="\'>>\' comments in the file">' + pc + "</span>" : "") + (n ? '<span class="cnt" title="Your comments">' + n + "</span>" : "") + "</div>";
+      });
+    });
+    if (store.comments.length) {
+      h += '<div class="side-h">Your comments</div>' + store.comments.map(function (c) {
+        return '<div class="side-c" data-jump="' + c.id + '"><div class="loc">' + esc(KINDS[c.kind]) + " · " + esc(c.label || c.sec) + "</div>" + esc(clip(c.text, 90)) + "</div>";
+      }).join("");
+    }
+    $("#sidebar").innerHTML = h;
+  }
+
+  // ---------- actions ----------
+  function goto(id) {
+    var n = document.getElementById(id); if (!n) return;
+    if (n.classList.contains("collapsed")) { collapsed[id.slice(2)] = false; n.classList.remove("collapsed"); }
+    n.scrollIntoView({ block: "start" }); $("#sidebar").classList.remove("open");
+  }
+  function saveEditor(box) {
+    var text = box.querySelector("textarea").value.trim(), kind = (box.querySelector(".kinds .on") || {}).getAttribute ? box.querySelector(".kinds .on").getAttribute("data-kind") : "change";
+    var key = box.getAttribute("data-ekey"), cid = box.getAttribute("data-cid");
+    if (!text) { toast("Write the comment first"); return; }
+    if (cid) { store.comments.forEach(function (c) { if (c.id === cid) { c.text = text; c.kind = kind; } }); }
+    else {
+      store.seq = (store.seq || 0) + 1;
+      store.comments.push({ id: "c" + store.seq, unit: key, sec: UNITS[key].sec, label: UNITS[key].label, kind: kind, text: text });
+    }
+    if (!APPROVED && store.decision === null) store.decision = "changes";
+    editing = null; save(); render(); toast(cid ? "Comment updated" : "Comment added");
+  }
+  var order = [], pos = -1;
+  function jumpComment(dir) {
+    order = $$(".cm"); if (!order.length) { toast("No comments yet"); return; }
+    pos = (pos + dir + order.length) % order.length;
+    $$(".cm.focus").forEach(function (n) { n.classList.remove("focus"); });
+    order[pos].classList.add("focus"); order[pos].scrollIntoView({ block: "center" });
+  }
+  function copyCommand() { var c = command(); if (!c.cmd) { toast(c.none); return; } copy(c.cmd); }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target, a;
+    if ((a = t.closest("[data-add]"))) { e.stopPropagation(); editing = a.getAttribute("data-add"); render(); return; }
+    if (t.closest("[data-cancel]")) { editing = null; render(); return; }
+    if ((a = t.closest("[data-save]"))) { saveEditor(a.closest(".editor")); return; }
+    if ((a = t.closest(".kinds button"))) { $$("button", a.parentNode).forEach(function (b) { b.classList.toggle("on", b === a); }); return; }
+    if ((a = t.closest("[data-edit]"))) { editing = "edit:" + a.getAttribute("data-edit"); render(); return; }
+    if ((a = t.closest("[data-del]"))) { var id = a.getAttribute("data-del"); store.comments = store.comments.filter(function (c) { return c.id !== id; }); save(); render(); toast("Comment deleted"); return; }
+    if ((a = t.closest("[data-choose]"))) { store.choose = a.getAttribute("data-choose") || null; save(); render(); toast(store.choose ? "You chose " + store.choose + ": it goes into the command as '>> choose " + store.choose + "'" : "Choice undone"); return; }
+    if ((a = t.closest("[data-decide]"))) { var v = a.getAttribute("data-decide"); store.decision = store.decision === v && !APPROVED ? null : v; save(); render(); return; }
+    if (t.closest("[data-copycmd]")) { copyCommand(); return; }
+    if (t.id === "clearAll") { if (confirm("Clear your comments, choice and overall comment for v" + META.version + "?")) { store.comments = []; store.choose = null; store.overall = ""; store.decision = APPROVED ? "approve" : null; save(); render(); } return; }
+    if ((a = t.closest("[data-copy]"))) { copy(a.parentNode.querySelector("code").textContent); return; }
+    if ((a = t.closest("[data-jump]"))) { var n = document.getElementById("cm-" + a.getAttribute("data-jump")); if (n) { n.scrollIntoView({ block: "center" }); n.classList.add("focus"); setTimeout(function () { n.classList.remove("focus"); }, 1500); } $("#sidebar").classList.remove("open"); return; }
+    if ((a = t.closest("[data-goto]"))) { if (a.getAttribute("data-goto")) goto(a.getAttribute("data-goto")); return; }
+    if ((a = t.closest("[data-toggle]")) && !t.closest("button")) { var sid = a.getAttribute("data-toggle"); collapsed[sid] = !collapsed[sid]; a.parentNode.classList.toggle("collapsed", collapsed[sid]); return; }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "overall") {
+      store.overall = e.target.value; if (!APPROVED && store.decision === null && store.overall.trim()) store.decision = "changes"; save();
+      var c = command(), box = $(".cmdbox");
+      box.innerHTML = '<div class="ch"><span class="what">' + esc(c.what || "No command yet") + "</span>" + (c.cmd ? '<button class="btn sm primary" data-copycmd>Copy</button>' : "") + "</div>" +
+        (c.cmd ? "<pre>" + esc(c.cmd) + "</pre>" : '<div class="none">' + esc(c.none) + "</div>");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (typing && e.target.closest(".editor")) {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveEditor(e.target.closest(".editor")); }
+      if (e.key === "Escape") { editing = null; render(); }
+      return;
+    }
+    if (e.key === "Escape") { $("#help").classList.remove("show"); $("#sidebar").classList.remove("open"); return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "c") copyCommand();
+    else if (e.key === "j") jumpComment(1);
+    else if (e.key === "k") jumpComment(-1);
+    else if (e.key === "t") toggleTheme();
+    else if (e.key === "?") $("#help").classList.toggle("show");
+  });
+  $("#help").addEventListener("click", function (e) { if (e.target.id === "help") $("#help").classList.remove("show"); });
+  $("#helpBtn").addEventListener("click", function () { $("#help").classList.add("show"); });
+  $("#copyCmd").addEventListener("click", copyCommand);
+  $("#menuBtn").addEventListener("click", function () { $("#sidebar").classList.toggle("open"); });
+
+  // ---------- theme ----------
+  function applyTheme(t) {
+    if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+    var dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    $("#hljs-light").disabled = dark; $("#hljs-dark").disabled = !dark;
+  }
+  function toggleTheme() {
+    var cur = document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    var next = cur === "dark" ? "light" : "dark"; pref("theme", next); applyTheme(next);
+  }
+  $("#themeBtn").addEventListener("click", toggleTheme);
+  applyTheme(pref("theme"));
+
+  // ---------- header ----------
+  $("#tTitle").textContent = META.ticket + ": " + META.title; $("#tTitle").title = META.ticket + ": " + META.title;
+  var pill = $("#tStatus"); pill.className = "pill " + META.status; pill.textContent = "v" + META.version + " · " + META.status;
+  $("#tBranch").textContent = META.branch || "";
+  render();
+})();
+</script>
+</body>
+</html>

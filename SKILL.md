@@ -1,7 +1,7 @@
 ---
 name: ticket-plan
-description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, a shorter ticket description; Part 3, a short summary to use as the intro. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `approve` makes it final. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
-argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [feedback] | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
+description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, a shorter ticket description; Part 3, a short summary to use as the intro. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
+argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [--approve] [feedback] | report <ticket> | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/report.py *) Bash(git rev-parse *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
 ---
@@ -29,7 +29,8 @@ Read the first word of the arguments:
 |---|---|---|
 | a ticket id (`123`, `#123`, `ABC-123`, an issue URL) | **plan** | Scan, explore, compare approaches, write the first draft (v1, `draft`) |
 | `refine` | **refine** | Apply feedback and `>>` comments, verify, narrow, bump the version (`refined`). `refine <ticket> compare [--deep]` re-runs the comparison |
-| `approve` | **approve** | Final check, mark `approved`, show the final plan and copy Part 3 + Part 2 (the ticket body) |
+| `report` | **report** | Write and open the plan review page: the whole plan in the browser, to comment on, choose an option, and approve or request changes |
+| `approve` | **approve** | Final check, mark `approved`, copy Part 3 + Part 2 (the ticket body), and open the review page pre-approved |
 | `implement` | **implement** | Build the approved plan todo by todo, halt and ask on blockers, verify, then write and open the HTML report |
 | `show` | show | `plan.py find` + `plan.py options`: status, options and decision: no changes |
 | `list` | list | `plan.py list`: every plan, newest first |
@@ -241,7 +242,20 @@ Use the **chat summary** format below, then say how to continue:
 - `/ticket-plan refine <ticket>` with feedback on the next lines, or add `>> comment` lines anywhere
   in the plan file and run refine with no text. For the approach: `>> choose C`,
   `>> option: <your idea>`, `>> challenge B: <objection>`, or comments on the logic;
+- `/ticket-plan report <ticket>` to read and comment on it in the browser;
 - `/ticket-plan approve <ticket>` when it's right.
+
+## Mode: report (review the plan in the browser)
+
+1. `plan.py review <ticket>`. It writes `.plans/reports/<ticket>-plan-v<N>.html` for the current
+   version and opens it. The plan itself is not changed.
+2. Reply with the page path and one line on how it works: comment on any block, list item, table row
+   or section (**+** in the gutter), choose an approach option, then **Approve** or **Request
+   changes**, and paste the command the page builds. Mention any open questions and `>>` comments
+   the script counted.
+
+The page can't write to the plan; the command carries the review back. See
+[references/plan-review.md](references/plan-review.md) for what it builds and how refine reads it.
 
 ## Mode: refine (narrow the draft down with feedback)
 
@@ -252,6 +266,12 @@ Use the **chat summary** format below, then say how to continue:
    - suggestions from an implementation report that they approved: ticked `- [x] S1` lines in the
      Implementation log, or listed under "Apply these suggestions" in a pasted refine command. Turn
      each into a todo and mark it `→ T6` (see [references/implement.md](references/implement.md#suggestions-back-into-the-plan-refine)).
+   - a pasted command from the **plan review page** ("From the plan review page (vN, status):"). Each
+     `>> [Section › quote] kind: text` line is a `>>` comment on the block the quote names;
+     `>> choose C` and an `Overall:` line work as usual. Find each quoted block in the plan; if the
+     plan has moved on since vN and a quote is gone, say so and apply the comment to the closest
+     match. A `question` gets an answer (in the plan, and in the chat), a `note` is applied only if
+     it's right. See [references/plan-review.md](references/plan-review.md).
    **Read the whole plan file first:** the developer may have edited it by hand, and their edits
    win. Never revert them.
 2. Treat every piece of feedback as a claim to **verify, not a command to paste in**. Go back to the
@@ -278,6 +298,14 @@ Use the **chat summary** format below, then say how to continue:
    `plan.py stamp <ticket> --status refined --note "<what changed, in one line>"`.
 7. Reply with the chat summary, preceded by **What changed** (3-6 bullets: applied, rejected and
    why, still open; say first if the chosen option changed, and why).
+8. **`--approve`** (the review page adds it when the developer approved with comments, or kept an
+   approval while commenting): when every comment was applied or answered and the check passes,
+   continue straight into **approve** mode. If you rejected a comment, or a question needs the
+   developer's answer, stop after refine and ask instead. "Approval withdrawn" in the pasted text
+   means the opposite: refine only, never approve.
+
+An approved plan that's refined goes back to `refined`, so `implement` waits until it's approved
+again.
 
 ## Mode: approve (the final implementation plan)
 
@@ -290,13 +318,17 @@ Use the **chat summary** format below, then say how to continue:
 4. `plan.py approve <ticket>`. It refuses a plan without a **Decision** that names one of the
    options. This runs the approval check, sets the status to `approved` with
    the date, bumps the version, logs it and copies Part 3 then Part 2 (the whole ticket body) to
-   the clipboard. `--part summary` or `--part ticket` copies just one.
+   the clipboard. `--part summary` or `--part ticket` copies just one. It also writes the review
+   page for the approved version and opens it, pre-approved: the developer can keep the approval,
+   comment to refine and approve again, or withdraw it. `--no-review` skips the page.
    On FAIL, fix the file and run it again.
 5. Reply with:
    - the chat summary, headed **Approved plan**;
    - **Part 3 (Summary)** and then **Part 2 (Ticket description)**, each as raw Markdown inside its
      own fence of **four** backticks with the `markdown` language, ready to paste;
    - one line saying it was copied to the clipboard (or not, and why);
+   - the review page path, and that it's still open to comments: paste its command to refine (and
+     re-approve) or to withdraw the approval, before implementing;
    - the next step: `/ticket-plan implement <ticket>` to have it built and reported. Or do it by
      hand: `git switch -c <branch>` (or `git switch <branch>` if it exists), then work through the
      todos in order.

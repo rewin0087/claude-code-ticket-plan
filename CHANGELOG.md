@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+- **`/ticket-plan report <ticket>`**: the **plan review page**, `.plans/reports/<ticket>-plan-v<N>.html`.
+  - The whole plan, rendered in the browser: every part and section, the options table, todos and code sketches, with an outline.
+  - Comment on any paragraph, list item, todo, table row, code block or section, as a Change, Question or Note.
+  - **Choose** an approach option. Add an overall comment.
+  - Decide **Approve** or **Request changes**. Then **Copy command**: `approve`, `refine` with the comments, or `refine --approve`.
+  - Comments are kept in the browser, per plan version.
+- **`approve` writes the page too, pre-approved.** The developer can keep the approval, comment (refine, then approve again), or **withdraw** it (refine only). Implement waits until it's approved again. `--no-review` skips the page; `--no-open` doesn't open it.
+- **`refine --approve`**: refine with the feedback, then approve when nothing is left to ask.
+- Refine reads pasted review-page feedback: `>> [Section › quote] kind: text`, `>> choose C`, `Overall:`.
+- `plan.py review <ticket> [--no-open]`. `TICKET_PLAN_NO_OPEN=1` stops any page from opening (tests, CI).
+
 ## 1.1.0
 
 - **`/ticket-plan implement <ticket>`**: builds an approved plan todo by todo.

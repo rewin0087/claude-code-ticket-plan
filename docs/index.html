@@ -350,8 +350,19 @@ pricing and re-renders the whole order with all its errors.
     <div class="flow">
       <div class="stage"><span class="tag">1 · Explore and plan</span><h3>The first draft</h3><code class="cmdline">/ticket-plan 482 &lt;the ticket&gt;</code><p>Scans the project and reads its house rules and the requirements (text, a file, a screenshot, a URL or the issue). Explores the code and finds the cause. Agents argue 2-4 approaches, and Claude decides and writes every section.</p><span class="st">v1 · draft</span></div>
       <div class="stage"><span class="tag">2 · Refine</span><h3>Narrow it down</h3><code class="cmdline">/ticket-plan refine 482 &lt;feedback&gt;</code><p>Takes your feedback and the <code>&gt;&gt;</code> comments in the file, and checks each one against the code. Pick another option, add your own or challenge one. Drops what isn't needed, makes vague todos specific, and logs what changed.</p><span class="st">v2, v3… · refined</span></div>
-      <div class="stage"><span class="tag">3 · Approve</span><h3>The final plan</h3><code class="cmdline">/ticket-plan approve 482</code><p>Refuses while comments or questions are open. Otherwise marks the plan approved, shows it, and copies the summary and ticket description for GitLab or GitHub to your clipboard.</p><span class="st">approved</span></div>
+      <div class="stage"><span class="tag">3 · Approve</span><h3>The final plan</h3><code class="cmdline">/ticket-plan approve 482</code><p>Refuses while comments or questions are open. Otherwise marks the plan approved, copies the summary and ticket description for GitLab or GitHub, and opens the review page pre-approved: keep it, comment, or withdraw it before implementing. Review any version first with <code>/ticket-plan report 482</code>.</p><span class="st">approved</span></div>
       <div class="stage"><span class="tag">4 · Implement</span><h3>Build and report</h3><code class="cmdline">/ticket-plan implement 482</code><p>Builds the approved todos in order and in scope, and halts to ask you when the plan and the code disagree. It then verifies, reviews and opens an HTML report. Suggestions you approve go back through refine.</p><span class="st">implemented</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="review">
+  <div class="wrap">
+    <h2>Review the plan in the browser</h2>
+    <p class="sub"><code>/ticket-plan report 482</code> opens the whole plan as a page. Comment on any paragraph, todo, table row or code block, choose another approach, then approve or request changes. <code>approve</code> opens the same page pre-approved, so you can still comment or withdraw the approval before anything is built.</p>
+    <div class="shots">
+      <figure><img src="images/plan-review.png" alt="The plan review page for an approved plan: keep approved or withdraw approval, an overall comment, and the refine --approve command it builds" loading="lazy"><figcaption>Your decision and the command to paste: approve, refine with your comments, or refine and approve again.</figcaption></figure>
+      <figure><img src="images/plan-review-comments.png" alt="Comments on the plan's todos: a question pinned under T2 and a change being written on T3" loading="lazy"><figcaption>Comments pinned to the todos they're about, as changes, questions or notes.</figcaption></figure>
     </div>
   </div>
 </section>
@@ -428,7 +439,11 @@ and the other lines lose their input.
 /ticket-plan refine 482
 Reuse Orders::LineValidator. Deleted products should be dropped, not errors.
 /ticket-plan refine 482 compare   <span class="c"># re-run the approach comparison</span>
-<span class="c"># 3. approve: the final plan; summary + ticket description on your clipboard</span>
+<span class="c"># review it in the browser: comment, choose an option, approve or request changes</span>
+/ticket-plan report 482
+
+<span class="c"># 3. approve: the final plan; summary + ticket description on your clipboard,
+#    and the review page pre-approved (keep, comment or withdraw)</span>
 /ticket-plan approve 482
 <span class="c"># 4. implement: build the todos, then open the HTML report</span>
 /ticket-plan implement 482
@@ -500,6 +515,7 @@ COPIED  Summary + ticket description copied to the clipboard (pbcopy)</pre></div
       <details><summary>What goes into the web searches?</summary><p>Only generic terms: the language, framework, library and version, and the pattern or problem name. Never your code, file names, ticket text, or company, customer or repository names.</p></details>
       <details><summary>Can I overrule the agents?</summary><p>Yes; that's the point. Write <code>&gt;&gt; choose C</code>, <code>&gt;&gt; option: &lt;your idea&gt;</code> or <code>&gt;&gt; challenge B: &lt;objection&gt;</code> in the plan and run refine. Your option is researched like the others and never dropped silently. If the decision changes, the approach, todos, risks, QA notes, ticket description and summary are rewritten to match.</p></details>
       <details><summary>What happens when the plan is wrong?</summary><p><code>implement</code> halts when a file or function the plan relies on isn't there, a todo needs an out-of-scope change, a requirement is ambiguous, or tests fail outside the todo. It records the blocker in the plan's Implementation log and asks you to refine the plan, adjust and continue, skip the todo, or stop. After a refine and approve, the run resumes.</p></details>
+      <details><summary>Can I change my mind after approving?</summary><p>Yes. <code>approve</code> opens the review page pre-approved. Comment on it to refine and approve again, or withdraw the approval. Either way the plan goes back to <code>refined</code>, and <code>implement</code> waits until it is approved again.</p></details>
       <details><summary>How do the report's suggestions get implemented?</summary><p>Mark each one Apply or Skip in the report and click <b>Copy refine command</b>, or tick them under the Implementation log in the plan. <code>refine</code> turns each approved suggestion into a todo; approval is blocked until it does. Then approve and implement again: the next run starts from the same base, so its report shows the whole change.</p></details>
       <details><summary>Can it read the GitLab or GitHub issue?</summary><p>Yes, when <code>glab</code> or <code>gh</code> is installed and logged in: give the issue number and it reads the issue and its comments. You can also paste the text, pass a file or a screenshot, or give a URL.</p></details>
       <details><summary>What if I edit the plan by hand?</summary><p>Your edits win. Refine reads the whole file first and never reverts them; it only applies the feedback and keeps the sections consistent.</p></details>

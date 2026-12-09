@@ -43,6 +43,11 @@ class PlanArguments(object):
         p.add_argument("--no-copy", action="store_true")
         p.add_argument("--part", choices=sorted(TICKET_PARTS), default="both",
                        help="what to print and copy: Part 3 + Part 2 (both, the default), or one of them")
+        p.add_argument("--no-review", action="store_true", help="don't write the review page")
+        p.add_argument("--no-open", action="store_true", help="write the review page but don't open it")
+        p = sub.add_parser("review")
+        p.add_argument("ticket")
+        p.add_argument("--no-open", action="store_true", help="write the page but don't open it")
         sub.add_parser("list")
         sub.add_parser("ticket")
         PlanArguments._implement(sub)

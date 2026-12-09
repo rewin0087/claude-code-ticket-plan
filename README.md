@@ -12,6 +12,7 @@
 - [Overview](#overview)
 - [Setup](#setup)
 - [How to use](#how-to-use)
+- [Reviewing the plan in the browser](#reviewing-the-plan-in-the-browser)
 - [Implementing the plan](#implementing-the-plan)
 - [Samples](#samples)
 - [How it works](#how-it-works)
@@ -22,9 +23,14 @@
 ```text
 /ticket-plan 482            explore the code, compare approaches, write the first draft   → v1 draft
 /ticket-plan refine 482     apply your feedback and '>>' comments, narrow it down         → v2, v3… refined
-/ticket-plan approve 482    final check, mark approved, copy the summary + ticket text    → approved
+/ticket-plan report 482     open the whole plan in the browser: comment, choose, approve  → (no change)
+/ticket-plan approve 482    final check, mark approved, copy the summary + ticket text,
+                            reopen the page pre-approved: keep, comment or withdraw      → approved
 /ticket-plan implement 482  build it todo by todo, halt on blockers, open the HTML report   → implemented
 ```
+
+The review page builds the command to paste back: `approve`, `refine` with your comments, or
+`refine --approve` to apply them and approve in one go. Until it's approved again, `implement` waits.
 
 Suggestions from the report go back into the plan: approve the ones you want, `refine` turns them
 into todos, then `approve` and `implement` again.
@@ -161,7 +167,9 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 | `/ticket-plan <ticket> --deep` | Up to 4 options and always a challenge round, for risky changes |
 | `/ticket-plan refine <ticket>` + feedback | Apply the feedback and the `>>` comments in the file, verify them, narrow the plan |
 | `/ticket-plan refine <ticket> compare` | Run the approach comparison again, for example after the scope changed |
-| `/ticket-plan approve <ticket>` | Final check, mark approved, show the plan, copy Part 3 + Part 2 (the ticket body) |
+| `/ticket-plan report <ticket>` | Open the plan review page: the whole plan in the browser, to comment on, choose an option, and approve or request changes |
+| `/ticket-plan refine <ticket> --approve` + feedback | Refine with the feedback, then approve if nothing is left to ask (the review page builds this) |
+| `/ticket-plan approve <ticket>` | Final check, mark approved, copy Part 3 + Part 2 (the ticket body), and open the review page pre-approved |
 | `/ticket-plan implement <ticket>` | Build the approved plan, then open the implementation report |
 | `/ticket-plan implement <ticket> --commit` | The same, with one commit per todo in your team's commit style |
 | `/ticket-plan implement <ticket> --quick` | Skip the independent review agent at the end |
@@ -213,6 +221,35 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 - **Front matter:** `ticket`, `title`, `type`, `status` (draft → refined → approved), `version`, `branch` and the dates.
 - **Rules:** see [references/plan-format.md](references/plan-format.md) for the rules and a full example.
 - **In git:** the plans are plain Markdown. You can commit them and review them in a merge request, or keep them local; that's up to the team.
+
+## Reviewing the plan in the browser
+
+`/ticket-plan report 482` opens the whole plan as a page: every part and section, the options
+table, the todos with their code sketches. `/ticket-plan approve 482` opens the same page for the
+approved version, **pre-approved**.
+
+![The plan review page, approved: keep the approval or withdraw it, an overall comment, and the refine --approve command it builds](docs/images/plan-review.png)
+
+- Hover any paragraph, todo, table row or code block and click **+** to comment: a **Change**, a
+  **Question** or a **Note**. Or comment on a whole section.
+- **Choose** another approach option.
+- Decide: **Approve** or **Request changes**. On an approved plan, **Keep approved** or **Withdraw
+  approval**.
+- **Copy command** and paste it into Claude Code.
+
+![Comments on the plan's todos: a question pinned under T2, and a change being written on T3](docs/images/plan-review-comments.png)
+
+| You chose | It builds |
+|---|---|
+| Approve, no comments | `/ticket-plan approve 482` |
+| Approve or keep approved, with comments | `/ticket-plan refine 482 --approve` + your comments |
+| Request changes, or withdraw approval | `/ticket-plan refine 482` + your comments |
+| Keep approved, no comments | `/ticket-plan implement 482` |
+
+Your comments arrive as `>> [Todos › T2 · Split normalising…] question: …` lines, so refine
+verifies them like any `>>` comment. Refining an approved plan sets it back to `refined`, so
+nothing is implemented until it's approved again. Comments stay in your browser, per version. The
+format is in [references/plan-review.md](references/plan-review.md).
 
 ## Implementing the plan
 
@@ -387,7 +424,7 @@ COMMITS  Conventional Commits 91%; types fix, feat, chore, refactor; median 46 c
    - Claude verifies the cited code, scores the options and decides.
 4. **`plan.py new`** creates the plan file with its front matter and a branch name. Claude writes the plan. **`plan.py check`** then verifies it: every section present, todos well formed, a valid decision, and no placeholders, local paths or secrets.
 5. **Refine:** `plan.py feedback` lists the `>>` comments and open questions. Claude verifies each one against the code and updates the plan. `plan.py stamp` bumps the version and logs the change.
-6. **Approve:** `plan.py approve` runs the approval check, marks the plan approved and copies Part 3 + Part 2.
+6. **Review and approve:** `plan.py review` writes the review page for the plan's version. `plan.py approve` runs the approval check, marks the plan approved, copies Part 3 + Part 2, and writes the page again, pre-approved.
 7. **Implement:** `plan.py start`, `tick`, `halt`, `note` and `finish` keep the plan's Implementation log as Claude edits the code. `report.py` collects the diff since the base (through a temporary index, so your staging is untouched), validates Claude's report data against the plan and the diff, writes the HTML and opens it.
 
 The workflow Claude follows is in [SKILL.md](SKILL.md). Comparing approaches is described in [references/approach-options.md](references/approach-options.md), and type-specific planning in [references/plan-types.md](references/plan-types.md).
@@ -401,6 +438,7 @@ references/
   plan-types.md                   how to plan a bugfix, refactor, feature, task or cleanup
   implement.md                    implementing: scope guard, halts, verification, review, report
   report-schema.md                the implementation report data Claude writes
+  plan-review.md                  the plan review page: what it builds, and how refine reads it
   approach-options.md             comparing approaches: agent prompts, scoring, references, refine
 scripts/
   scan.py · plan.py · report.py   entry points (thin: they call plankit/cli)
@@ -430,13 +468,15 @@ scripts/
       data/                         ReportValidator, ValidationResult, AnchorIndex, Coverage, TestChanges
       output/                       ReportPaths, HtmlBuilder, ChatSummary, Browser
       implementation_report.py      ImplementationReport: puts them together
+    review/                       the plan review page: PlanOutline (parts and sections), PlanReview
     cli/
       scan_app.py · report_app.py   scan.py · report.py (help text in usage.py)
-      plan/                         plan.py: PlanContext, PlanArguments, registry, SummaryPrinter
-        commands/read/              find, feedback, options, check, summary, list, ticket
+      plan/                         plan.py: PlanContext, PlanArguments, registry, SummaryPrinter, ReviewPublisher
+        commands/read/              find, feedback, options, check, summary, list, ticket, review
         commands/write/             new, stamp, rename, approve
         commands/implement/         start, tick, halt, note, finish, progress, suggestions
 templates/implementation-report.html   the report page (self-contained; data embedded at build time)
+templates/plan-review.html             the plan review page (self-contained, the same way)
 docs/                             the GitHub Pages site
 ```
 

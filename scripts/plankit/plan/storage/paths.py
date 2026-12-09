@@ -2,7 +2,7 @@
 
   .plans/<ticket>-<slug>.md   e.g. .plans/112-keep-whole-order-on-validation-errors.md
   .plans/.context/            scan results and report data (kept out of git through .git/info/exclude)
-  .plans/reports/             implementation reports: <ticket>-run<N>.html
+  .plans/reports/             implementation reports (<ticket>-run<N>.html) and plan review pages (<ticket>-plan-v<N>.html)
 """
 
 PLANS_DIR = ".plans"
