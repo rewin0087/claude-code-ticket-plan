@@ -57,6 +57,7 @@ Every step updates the same file, `.plans/<ticket>-<goal>.md`, and ends with a s
 - **QA notes**, **Code review notes**, **Conventions to follow** and **Open questions**.
 - Then **Part 2 · Ticket description**: a concise implementation plan derived from Part 1 (goal, context, approach, numbered steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions with a recommendation).
 - **Part 3 · Summary**: the shorter version of Part 2.
+- Every part is short by default: bullets, one fact per line, full detail only for DB schema, API contracts and diagrams. Refine rewrites in place rather than appending.
 - Parts 2 and 3 stand alone: no plan ids (R1, T1, E1, Q1), no rejected options, no pointers to other parts. The checker warns if they slip in.
 - Then a **Revision log**.
 

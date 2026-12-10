@@ -1,6 +1,6 @@
 ---
 name: ticket-plan
-description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, the ticket description: a concise implementation plan derived from Part 1; Part 3, the summary: a shorter version of Part 2. Parts 2 and 3 stand alone, with no plan ids or pointers to other parts. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
+description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (short and precise: overview, reasoning, approach comparison, code snippets and the evidence behind every claim, with full detail only for schema, API contracts and diagrams); Part 2, the ticket description: a concise implementation plan derived from Part 1; Part 3, the summary: a shorter version of Part 2. Parts 2 and 3 stand alone, with no plan ids or pointers to other parts. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
 argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [--approve] [feedback] | report <ticket> | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/report.py *) Bash(git rev-parse *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
@@ -166,9 +166,10 @@ file with Write, keeping the front matter. The format, rules and a full example 
 own `# Part N · ...` heading:
 
 **Part 1 · Implementation plan**: the complete plan. `implement` works from it, so it must hold
-up without you: a deep overview, the reasoning, the comparison, code snippets and proof.
-1. **Overview / problem**: a deep overview: who is affected and what they see, how the flow works
-   today, what changes, and how the pieces fit.
+up without you: a clear overview, the reasoning, the comparison, code snippets and proof, written
+short (see **Short by default** below).
+1. **Overview / problem**: who is affected and what they see, how the flow works today, what
+   changes, and how the pieces fit, in a few short paragraphs or bullets.
 2. **Cause / why**
 3. **Requirements**
 4. **What the code does today**
@@ -211,6 +212,22 @@ intro, and nobody has Part 1 open next to them. So:
   Part 2 or 3 refer to ids or other parts, or when Part 3 is not shorter than Part 2.
 
 The rules that matter most:
+- **Short by default, detailed where it matters.** The developer reads the plan, refines it, and
+  reads it again, often several times, so every part must be quick to read and understand.
+  - Write bullets and short sentences: one fact per line, no narrative, no repetition, no filler
+    ("it is worth noting", "in order to"). Say a thing once, in the section it belongs to.
+  - Be concise but descriptive and accurate: exact names, paths, values and behaviour, not vague
+    summaries.
+  - Expand only what the build depends on and is easy to get wrong: **DB schema** (tables,
+    columns, types, indexes, migrations), **API contracts** (endpoints, request and response shapes,
+    errors, examples), **data flow or sequence diagrams** (a small Mermaid or text diagram),
+    state machines, and the core algorithm. These get full detail.
+  - Everything else (context, options, caveats, risks, QA) stays tight. A section that needs more
+    than a screen is probably saying things twice.
+  - **Refine rewrites in place; it never appends.** Fold each answer into the section it belongs
+    to, replace text that is no longer true, and remove what was settled. A refined plan is no
+    longer than it needs to be; it doesn't grow by a story per refine. Explain what changed in the
+    chat and in one Revision log line, not in the plan's body.
 - **Evidence over assumption.** Every claim about the code cites `path:line` or a function name you
   read, and the ones the plan depends on are in **Evidence** with the actual code. Copy excerpts
   from the files; never retype them from memory. Label anything you could not confirm as

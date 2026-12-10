@@ -5,6 +5,9 @@
 - **Parts are isolated.** Part 1 is the complete plan. Part 2 is derived from it, and Part 3 from Part 2. Each stands alone.
 - **Part 2 uses an implementation-plan format:** Goal, Context, Approach (the decision only), numbered Implementation steps with files and tests, Contract, Acceptance criteria, Risks, QA, Out of scope, Open questions (question + recommendation).
 - **Part 3 is the shorter version of Part 2.**
+- **Short by default, detailed where it matters.** Every part uses bullets and short sentences, one fact per line, with each thing said once. Only DB schema, API contracts, diagrams and the core algorithm get full detail.
+- **Refine rewrites in place and never appends,** so the plan doesn't grow with each round. What changed goes in the chat and the Revision log.
+- **Length checks count prose only** (code blocks, contracts and schema don't count). The checker warns when Part 1 has more than 3000 words of prose, or one of its sections has more than 600.
 - **The checker warns** when Part 2 or Part 3 use plan ids (R1, T1, E1, Q1) or point at another part, and when Part 3 isn't shorter than Part 2.
 
 ## 1.2.0

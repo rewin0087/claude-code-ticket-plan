@@ -7,11 +7,16 @@ goal of the change in kebab-case (`.plans/482-return-whole-order-with-every-line
 
 ## Three parts
 
+**Every part is short by default.** Bullets and short sentences, one fact per line, each thing said
+once, exact names and values. Only DB schema, API contracts, diagrams (data flow, sequence, state)
+and the core algorithm get full detail. Refine rewrites in place, so the plan doesn't grow with each
+round.
+
 Every plan has three parts, each under a `# Part N · ...` heading, then the logs:
 
 | Part | For | What it is |
 |---|---|---|
-| **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan: a deep overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
+| **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan, written short: an overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
 | **Part 2 · Ticket description** | The ticket body | A concise implementation plan derived from Part 1: goal, context, approach, numbered implementation steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions. Short and accurate, with every detail that matters. |
 | **Part 3 · Summary** | The intro | The shorter version of Part 2, under ~200 words: the first thing anyone reads. |
 | **Logs** | Everyone | The Implementation log and the Revision log, written by the scripts. |
@@ -54,7 +59,7 @@ their first words, so "## Cause" and "## Root cause" both count.
 | Section | What goes in it | Length |
 |---|---|---|
 | **Part 1 · Implementation plan** | | |
-| Overview / problem | A deep overview: who is affected and what they see, how the flow works today, what changes, how the pieces fit | 2-5 short paragraphs |
+| Overview / problem | Who is affected and what they see, how the flow works today, what changes, how the pieces fit | a few bullets or 1-3 short paragraphs |
 | Cause / why | Bugfix: the root cause with `path:line`. Refactor: what the current shape costs. Feature: the need | 2-5 sentences or bullets |
 | Requirements | `R1`, `R2`...: testable acceptance criteria; assumptions marked **(assumed)** | 2-8 bullets |
 | What the code does today | Entry point → flow → output, each hop as `path:line`; the tests that cover it; the closest similar code. Cites the evidence (E1) | 3-10 bullets |
