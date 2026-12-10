@@ -20,8 +20,8 @@ GUIDES = {
     "review": "What a reviewer should look at closely, and what they can skim.",
     "conventions": "The house rules this change follows: from the AI guides, linters and similar code; branch and commit naming.",
     "questions": "- [ ] Q1: a question for product or the team, with the default you will take if nobody answers. 'None.' when settled.",
-    "ticket": "Part 2, a shorter version of Part 1 for the ticket body (~300-700 words, plain Markdown): problem and cause, acceptance criteria, approach and why (the options in a line each), the changes with files and tests, risks and regression, QA, out of scope, open questions.",
-    "summary": "Part 3, the intro (under ~200 words): the goal, problem, cause, approach, the complete list of changes, out of scope, risk, QA focus, branch.",
+    "ticket": "Part 2, the ticket description: a concise implementation plan derived from Part 1 (~300-700 words, plain Markdown): Goal, Context (problem and cause), Approach (the decision only), Implementation steps (numbered, files and tests), Contract if any, Acceptance criteria, Risks, QA, Out of scope, Open questions (question + recommendation). Stands alone: no R1/T1/E1/Q1 ids, no rejected options, no pointers to Part 1.",
+    "summary": "Part 3, the summary: the shorter version of Part 2 (under ~200 words): goal, problem and cause, approach, changes, out of scope, risk, QA focus, branch. Stands alone: no ids, no pointers to other parts.",
     "log": "",
 }
 

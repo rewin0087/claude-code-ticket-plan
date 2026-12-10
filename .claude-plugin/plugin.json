@@ -1,7 +1,7 @@
 {
   "name": "ticket-plan",
   "displayName": "Ticket Plan: implementation plans before code",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Turns a ticket into an implementation plan before any code is written: scans the project's house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue competing approaches against the code and external references, and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, the approach options compared and the decision, todos, caveats, impact, regression risk, QA and code review notes, and a short summary to paste into the ticket. Refine it with feedback and inline '>>' comments, approve it, then implement it: todo by todo, halting to ask on blockers, with an HTML report of coverage, a highlighted diff, history, risks and suggestions. Any language or framework.",
   "author": {
     "name": "rewin0087",

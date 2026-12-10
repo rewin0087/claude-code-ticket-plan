@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- **Parts are isolated.** Part 1 is the complete plan. Part 2 is derived from it, and Part 3 from Part 2. Each stands alone.
+- **Part 2 uses an implementation-plan format:** Goal, Context, Approach (the decision only), numbered Implementation steps with files and tests, Contract, Acceptance criteria, Risks, QA, Out of scope, Open questions (question + recommendation).
+- **Part 3 is the shorter version of Part 2.**
+- **The checker warns** when Part 2 or Part 3 use plan ids (R1, T1, E1, Q1) or point at another part, and when Part 3 isn't shorter than Part 2.
+
 ## 1.2.0
 
 - **`/ticket-plan report <ticket>`**: the **plan review page**, `.plans/reports/<ticket>-plan-v<N>.html`.

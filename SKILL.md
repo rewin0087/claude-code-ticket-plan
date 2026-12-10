@@ -1,6 +1,6 @@
 ---
 name: ticket-plan
-description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, a shorter ticket description; Part 3, a short summary to use as the intro. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
+description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (deep overview, reasoning, approach comparison, code snippets and the evidence behind every claim); Part 2, the ticket description: a concise implementation plan derived from Part 1; Part 3, the summary: a shorter version of Part 2. Parts 2 and 3 stand alone, with no plan ids or pointers to other parts. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
 argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [--approve] [feedback] | report <ticket> | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/report.py *) Bash(git rev-parse *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
@@ -186,19 +186,29 @@ up without you: a deep overview, the reasoning, the comparison, code snippets an
 9. **Caveats** · 10. **Other factors** · 11. **Impact** · 12. **Regression risk** · 13. **QA notes**
    · 14. **Code review notes** · 15. **Conventions to follow** · 16. **Open questions**
 
-**Part 2 · Ticket description**: a shorter version of Part 1 for the ticket body, about 300-700
-words. It covers the problem, cause, acceptance criteria, the approach and why (the options in a
-line each), the changes with their files and tests, risks, QA, out of scope and open questions. Use
-`###` headings; no tables.
+**Part 2 · Ticket description**: a concise implementation plan derived from Part 1, for the
+ticket body, about 300-700 words. Short, plain and accurate to Part 1, with every important detail
+someone needs to build or review it: **Goal**, **Context** (the problem and its cause), **Approach**
+(the decision only), **Implementation steps** (numbered, each with its files and tests, grouped by
+backend/frontend or prerequisite when that helps), **Contract** (endpoints, payloads or data shapes,
+only when the change has one), **Acceptance criteria**, **Risks**, **QA**, **Out of scope** and
+**Open questions** (each a question with the recommended answer and why). Use `###` headings; no
+tables.
 
-**Part 3 · Summary**: the intro, under ~200 words: the goal, problem, cause, approach, the
-**complete list of changes**, out of scope, risk, QA focus and branch.
+**Part 3 · Summary**: the shorter version of Part 2, under ~200 words: the goal, problem and cause,
+approach, the complete list of changes, out of scope, risk, QA focus and branch.
 
-**Logs**: the **Revision log** (and, once implementing, the Implementation log), written by the
-scripts.
-
-Write Part 1 first, then derive Part 2 and Part 3 from it, so they never say something Part 1
-doesn't.
+**The parts are isolated.** Each is read on its own: Part 2 is pasted into the ticket, Part 3 is the
+intro, and nobody has Part 1 open next to them. So:
+- Derive in a chain: Part 1 → Part 2 → Part 3. Part 2 says nothing Part 1 doesn't; Part 3 says
+  nothing Part 2 doesn't.
+- Parts 2 and 3 never use the plan's ids (R1, T1, E1, Q1, option letters) or point at another part
+  ("see Part 1", "as in step 3"). Say what the thing is instead: "keeps the typed values on error",
+  not "meets R2".
+- Parts 2 and 3 state the decision, not the debate: no rejected options, no evidence lists. That
+  stays in Part 1.
+- Whenever Part 1 changes, rewrite Part 2 from it, then Part 3 from Part 2. The checker warns when
+  Part 2 or 3 refer to ids or other parts, or when Part 3 is not shorter than Part 2.
 
 The rules that matter most:
 - **Evidence over assumption.** Every claim about the code cites `path:line` or a function name you
@@ -291,7 +301,8 @@ The page can't write to the plan; the command carries the review back. See
 4. Update the plan in place with Edit. For every `>>` comment, **apply it or answer it**: remove
    the `>>` line, and where you didn't apply it, leave a one-line reason in the closest section.
    Update Part 1 first (with its Evidence and code sketches), then rewrite **Part 2 (Ticket
-   description)** and **Part 3 (Summary)** from it, so all three agree.
+   description)** from Part 1 and **Part 3 (Summary)** from Part 2, so all three agree and each
+   still stands alone (no ids, no pointers to other parts).
 5. If the core goal changed, `plan.py rename <ticket> --title "<new title>"`. The file name follows
    the goal.
 6. `plan.py check <ticket> --stage refine`, then

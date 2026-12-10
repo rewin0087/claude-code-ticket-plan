@@ -4,8 +4,10 @@ A plan has three parts, each under its own '# Part N · ...' heading, then the l
 
   Part 1 · Implementation plan   the full plan Claude implements from: deep overview, reasoning, the
                                  approach comparison, code snippets, and the evidence behind every claim
-  Part 2 · Ticket description    a shorter version of the plan, for the ticket body
-  Part 3 · Summary               a small intro: the goal and the complete list of changes
+  Part 2 · Ticket description    a concise implementation plan derived from Part 1, for the ticket body
+  Part 3 · Summary               the shorter version of Part 2: the intro
+
+Parts 2 and 3 stand alone: each is read without the others, so neither refers to plan ids or other parts.
   Logs                           the implementation log and the revision log (written by the scripts)
 """
 

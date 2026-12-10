@@ -55,7 +55,10 @@ Every step updates the same file, `.plans/<ticket>-<goal>.md`, and ends with a s
 - **Todos**: ordered, specific, tied to requirements, each naming the files it changes **and the tests that prove it**, with a code sketch (today → after) for the non-trivial ones. Every requirement must be covered by a test, and approval is blocked until it is.
 - **Caveats**, **Other factors** (performance, security, i18n...), **Impact** and **Regression risk**.
 - **QA notes**, **Code review notes**, **Conventions to follow** and **Open questions**.
-- Then Part 2 and Part 3, and a **Revision log**.
+- Then **Part 2 · Ticket description**: a concise implementation plan derived from Part 1 (goal, context, approach, numbered steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions with a recommendation).
+- **Part 3 · Summary**: the shorter version of Part 2.
+- Parts 2 and 3 stand alone: no plan ids (R1, T1, E1, Q1), no rejected options, no pointers to other parts. The checker warns if they slip in.
+- Then a **Revision log**.
 
 ![A plan written by /ticket-plan: front matter, overview, cause with file:line evidence, approach options with the decision, todos tied to requirements, a developer's >> comment, regression risk and the summary](docs/images/plan-rendered.png)
 

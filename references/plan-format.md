@@ -12,11 +12,15 @@ Every plan has three parts, each under a `# Part N · ...` heading, then the log
 | Part | For | What it is |
 |---|---|---|
 | **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan: a deep overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
-| **Part 2 · Ticket description** | The ticket body | A shorter version of Part 1 for people: problem, cause, acceptance criteria, approach and why, the changes with files and tests, risks, QA, out of scope, open questions. |
-| **Part 3 · Summary** | The intro | The goal and the complete list of changes in under ~200 words: the first thing anyone reads. |
+| **Part 2 · Ticket description** | The ticket body | A concise implementation plan derived from Part 1: goal, context, approach, numbered implementation steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions. Short and accurate, with every detail that matters. |
+| **Part 3 · Summary** | The intro | The shorter version of Part 2, under ~200 words: the first thing anyone reads. |
 | **Logs** | Everyone | The Implementation log and the Revision log, written by the scripts. |
 
-Part 2 and Part 3 are derived from Part 1. Whenever Part 1 changes, rewrite them to match.
+The parts are **isolated**: each is read on its own, so each must make sense without the others.
+Derive in a chain, Part 1 → Part 2 → Part 3, and never point across: Parts 2 and 3 use no plan ids
+(R1, T1, E1, Q1, option letters) and never say "see Part 1" or "step 3". Name the thing instead.
+They state the decision, not the debate: rejected options and evidence stay in Part 1. Whenever
+Part 1 changes, rewrite Part 2 from it, then Part 3 from Part 2.
 `approve` copies Part 3 then Part 2 (the whole ticket body); `plan.py summary <ticket> --part
 summary|ticket|both --copy` copies either.
 
@@ -67,9 +71,9 @@ their first words, so "## Cause" and "## Root cause" both count.
 | Conventions to follow | The house rules that apply, each with its source (`CLAUDE.md`, `.rubocop.yml`, "like `RefundService`"); branch and commit format | 3-8 bullets |
 | Open questions | `- [ ] Q1: question? Default: ...`. Tick `- [x]` and write the answer once settled | bullets or `None.` |
 | **Part 2 · Ticket description** | | |
-| Ticket description | The shorter version of Part 1 for the ticket body (format below) | ~300-700 words |
+| Ticket description | A concise implementation plan derived from Part 1, standing alone (format below) | ~300-700 words |
 | **Part 3 · Summary** | | |
-| Summary | The intro: goal and complete list of changes (format below) | under ~200 words |
+| Summary | The shorter version of Part 2, standing alone (format below) | under ~200 words |
 | **Logs** | | |
 | Implementation log | Written by `implement` (not in new plans): one `### Run N` per run with ticked todos, halts, deviations, checks, the report, and its suggestions to tick (`- [ ] S1 · ...`, `→ T6` once applied). See [implement.md](implement.md) | scripts |
 | Revision log | `\| Version \| Date \| Change \|`, one row per stamp, written by the script | table |
@@ -120,46 +124,49 @@ Open questions are answered by ticking them and writing the answer after them:
 
 ### Part 2 · Ticket description
 
-The plan for people who won't read Part 1: plain Markdown that survives a paste into a GitLab or
-GitHub issue, with `###` headings, short paragraphs and lists, and no tables or relative links.
-Inline code is fine; a code block only if a short snippet is the clearest way to say it. The template:
+The implementation plan for people who won't read Part 1: plain Markdown that survives a paste into
+a GitLab or GitHub issue, with `###` headings, short paragraphs and lists, and no tables or relative
+links. Inline code is fine; a code block only for a contract or a short snippet that is the clearest
+way to say it. Short sentences, every important detail, nothing Part 1 doesn't say, no plan ids. The
+template:
 
 ```markdown
-### Problem
-<two or three sentences, in the user's terms>
-### Cause
-<the cause with the key path:line, and the history if it matters>
-### Acceptance criteria
-- R1: ...
+### Goal
+<what is true after this change, in one or two sentences>
+### Context
+<the problem in the user's terms, and its cause with the key path:line>
 ### Approach
-<the chosen approach and why; the options weighed, a line each>
-### Changes
-1. <todo 1 in plain words, with its files and tests>
+<the decision and why, in a few sentences; what it reuses. No rejected options>
+### Implementation steps
+1. **<Step name>** (`path`): what changes and how. Tests: `spec/path` (what it checks).
+2. ...
+<group under **Prerequisite**, **Backend**, **Frontend** when the work splits that way>
+### Contract
+<endpoints, payloads, data shapes: only when the change has one; otherwise drop the heading>
+### Acceptance criteria
+- <observable behaviour, written out in full>
 ### Risks
 - <Low / Medium / High: what, and how it is contained>
 ### QA
-- <the scenarios that matter>
+- <the scenarios that matter: steps -> expected result>
 ### Out of scope
 <...or "Nothing excluded">
 ### Open questions
-- <question? Default: ...>   (or "None")
+- <question?> Recommended: <answer>, because <reason>.   (or "None")
 ```
 
 ### Part 3 · Summary
 
-The intro: bold labels, short lines, no tables, no code blocks, no relative links. The template:
+The shorter version of Part 2: bold labels, short lines, no tables, no code blocks, no relative
+links, no plan ids. Everything in it comes from Part 2. The template:
 
 ```markdown
 **Goal:** <what is true after this change, in one sentence>
-**Problem:** <one or two sentences, in the user's terms>
-**Cause:** <one or two sentences>
+**Problem and cause:** <one or two sentences>
 **Approach:** <one or two sentences>
-**Alternatives:** <the other options in a few words each, and why not>
 
 **Changes**
-- <todo 1, in plain words>
-- <todo 2>
-- ...
+- <each implementation step, in plain words>
 
 **Out of scope:** <...or "Nothing excluded">
 **Risk:** <Low / Medium / High: the main one, and how it is contained>
@@ -380,65 +387,65 @@ controller and view only need to render the returned order.
 
 ## Ticket description
 
-### Problem
-When an order has several invalid lines, the form shows only the first error, and the other lines lose
-what the customer typed. They have to fix and resubmit one line at a time.
+### Goal
+Every invalid line on an order shows its own error, and nothing the customer typed is lost.
 
-### Cause
-`Orders::Create` stops at the first invalid line (`app/services/orders/create.rb:33`), before the
-submitted lines are assigned to the order (`:44`). The early return was added on purpose, to avoid
-pricing invalid lines; the fix keeps that.
-
-### Acceptance criteria
-- R1: Every invalid line shows its own error message on re-render.
-- R2: Every submitted value (product, quantity, custom price) is still in the form after an error.
-- R3: A valid order is priced and saved exactly as today (same totals, same records).
-- R4: A line pointing at a deleted product is an error on that line, not a 404 (assumed).
+### Context
+When an order has several invalid lines, the form shows only the first error and the other lines
+lose their input, so the customer fixes and resubmits one line at a time. `Orders::Create` returns on
+the first invalid line (`app/services/orders/create.rb:33`), before the submitted lines are assigned
+to the order (`:44`). The early return exists to avoid pricing invalid lines; the fix keeps that.
 
 ### Approach
-Validate every line before pricing, then return the whole order on errors: the same shape as
-`Returns::Create` (normalise → assign → validate → price → total → save). Weighed and rejected:
-collecting errors inside the loop (the input is still lost) and a new form object (a new concept for
-one form; kept as a follow-up).
+Validate every line before pricing, and return the whole order on errors. This is the order
+`Returns::Create` already uses: normalise, assign, validate, price, total, save.
 
-### Changes
-1. Failing specs for two invalid lines and a deleted product (`spec/services/orders/create_spec.rb`).
-2. Normalise and assign the lines before any lookup (`create.rb`), with a spec for a custom price.
-3. Load products once and validate every line; a missing product is a line error (`create.rb`,
-   `order_line.rb`), with a new `order_line_spec.rb`.
-4. Price and total valid orders only; the existing totals specs pass unchanged.
-5. Controller and form re-render the returned order with each line's error (`spec/requests/orders_spec.rb`).
+### Implementation steps
+1. **Failing specs** (`spec/services/orders/create_spec.rb`): two invalid lines, and a deleted product.
+2. **Assign before lookup** (`create.rb`): normalise and assign every submitted line first. Spec: a
+   custom price survives an error.
+3. **Validate every line** (`create.rb`, `order_line.rb`): load the products once; a missing product
+   is an error on its line, not a 404. Tests: new `spec/models/order_line_spec.rb`.
+4. **Price valid orders only** (`create.rb`): pricing and totals run after validation. The existing
+   totals specs pass unchanged.
+5. **Re-render with errors** (controller and form): show each line's error and keep its values.
+   Tests: `spec/requests/orders_spec.rb`.
+
+### Acceptance criteria
+- Every invalid line shows its own error message on re-render.
+- Every submitted value (product, quantity, custom price) is still in the form after an error.
+- A valid order is priced and saved exactly as today.
+- A line pointing at a deleted product is an error on that line, not a 404.
 
 ### Risks
 - Medium: order totals, since pricing moves after validation. The existing totals specs guard it.
-- Low: the admin "duplicate order" action now also rejects deleted products. A spec is added.
+- Low: the admin "duplicate order" action now also rejects deleted products. A spec covers it.
 
 ### QA
-- Two lines with invalid quantities → both errors shown, every typed value kept.
-- A deleted product → line error, no 404.
-- A valid 3-line order → same total as before, saved.
+- Two lines with invalid quantities -> both errors shown, every typed value kept.
+- A deleted product -> error on that line, no 404.
+- A valid 3-line order -> same total as before, saved.
 
 ### Out of scope
 Price rules, the form's layout, a form object.
 
 ### Open questions
-- Deleted product: line error or silently drop the line? Default: line error.
+- Deleted product: error on the line, or drop the line silently? Recommended: an error on the line,
+  because dropping it changes the order without telling the customer.
 
 # Part 3 · Summary
 
 ## Summary
 
 **Goal:** every invalid line on an order shows its own error, and nothing the customer typed is lost.
-**Problem:** An order with several invalid lines shows only the first error, and the other lines lose their input.
-**Cause:** `Orders::Create` returns on the first invalid line, before the submitted lines are assigned to the order.
-**Approach:** Normalise → assign → validate every line → return the whole order on errors → price → total → save, the same shape as `Returns::Create`.
-**Alternatives:** collecting errors in the loop (still loses input); a form object (a new concept for one form; kept as a follow-up)
+**Problem and cause:** an order with several invalid lines shows only the first error, because `Orders::Create` returns on the first invalid line before the lines are assigned.
+**Approach:** validate every line before pricing and return the whole order on errors, as `Returns::Create` does.
 
 **Changes**
-- Validate every line before pricing, and keep all submitted values on errors
-- Load products once instead of once per line
-- A deleted product is a line error instead of a 404
-- Specs for multi-error orders and deleted products
+- Assign every submitted line before any lookup
+- Validate every line, loading products once; a deleted product is a line error, not a 404
+- Price and total valid orders only
+- Re-render the form with each line's error and values, with specs for each
 
 **Out of scope:** price rules, form layout
 **Risk:** Medium (order totals); the existing totals specs must pass unchanged
