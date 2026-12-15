@@ -1,8 +1,7 @@
 """DepthCheck: Part 1 is detailed enough to implement from: code snippets, and evidence that backs the claims."""
 from ..document.part_words import PartWords
-from ..schema.limits import PLAN_WORDS, SECTION_WORDS
+from ..schema.limits import NARRATIVE, SECTION_WORDS
 from ..schema.markdown import EVIDENCE_ID, FENCE, PATH_LINE
-from ..schema.sections import PART_OF
 from ..schema.vocabulary import WEIGHED_TYPES
 from .plan_check import PlanCheck
 
@@ -10,6 +9,7 @@ from .plan_check import PlanCheck
 class DepthCheck(PlanCheck):
     def run(self, result):
         self._length(result)
+        self._approach(result)
         if self.doc.front.get("type") not in WEIGHED_TYPES:
             return
         code = [k for k in ("evidence", "approach", "todos") if self._has_code(k)]
@@ -28,15 +28,21 @@ class DepthCheck(PlanCheck):
                 result.warn("No section cites the evidence (E1, E2...): reference it where a claim depends on it")
 
     def _length(self, result):
-        total = PartWords.of(self.doc).get(1, 0)
-        if total > PLAN_WORDS:
-            result.warn("Implementation plan (Part 1) has %d words of prose; keep it under %d: bullets, one fact per line, "
-                        "say each thing once (code, schema and contracts don't count)" % (total, PLAN_WORDS))
+        """Narrative sections stay tight; Approach, options, evidence and todos have no cap."""
         for s in self.doc.sections():
-            if PART_OF.get(s["key"]) == 0 and s["key"] != "evidence":
+            if s["key"] in NARRATIVE:
                 n = PartWords.prose(s["body"])
                 if n > SECTION_WORDS:
-                    result.warn("%s has %d words of prose; tighten it under %d" % (s["heading"], n, SECTION_WORDS))
+                    result.warn("%s has %d words of prose; tighten it under %d (say each thing once)" % (s["heading"], n, SECTION_WORDS))
+
+    def _approach(self, result):
+        """Part 1's Approach is the chosen option in full, not a summary."""
+        s = self.doc.section("approach")
+        if not s or self.doc.front.get("type") not in WEIGHED_TYPES:
+            return
+        if PartWords.prose(s["body"]) < 120 and not self._has_code("approach"):
+            result.warn("Approach reads like a summary: write the chosen option in full (how it works step by step, "
+                        "components, data and contracts, a code outline, errors and edge cases)")
 
     def _has_code(self, key):
         s = self.doc.section(key)

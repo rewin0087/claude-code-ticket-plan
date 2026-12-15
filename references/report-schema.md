@@ -15,6 +15,7 @@ Fields marked *markdown* accept:
   "headline": "One sentence: what the change does for the user.",            // required
   "overview": "markdown: what was done and how, 1-3 short paragraphs",        // required
   "status": "complete | partial | blocked",                                  // default complete
+  "changes_since": "markdown: regenerate only. What changed in the code since the last report, and why",
 
   // required: EVERY requirement in the plan, exactly once
   "requirements": [
@@ -120,7 +121,8 @@ Fields marked *markdown* accept:
 - a todo marked done in the report but not ticked in the plan;
 - a history commit that doesn't exist in the repo;
 - a changed source file with no test change: no changed test file is named after it, no requirement
-  cites a test for it, and `untested` doesn't explain it.
+  cites a test for it, and `untested` doesn't explain it;
+- with `--regenerate`: an empty `changes_since`, or the same one as the last report's.
 
 ## Writing it well
 

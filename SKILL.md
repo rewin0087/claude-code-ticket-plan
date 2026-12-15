@@ -1,7 +1,7 @@
 ---
 name: ticket-plan
-description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (short and precise: overview, reasoning, approach comparison, code snippets and the evidence behind every claim, with full detail only for schema, API contracts and diagrams); Part 2, the ticket description: a concise implementation plan derived from Part 1; Part 3, the summary: a shorter version of Part 2. Parts 2 and 3 stand alone, with no plan ids or pointers to other parts. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. Any language or framework. Bugfix, refactor, feature, task or cleanup.
-argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [--approve] [feedback] | report <ticket> | approve <ticket> | implement <ticket> [--commit] [--quick] | show <ticket> | list  [-- instructions]"
+description: Write, refine and approve an implementation plan for a ticket before any code is written. Give it a ticket number and the requirements (text, a file, a screenshot or mockup, a URL or the GitLab/GitHub issue); it scans the project for its house rules (CLAUDE.md, AGENTS.md, Cursor/Copilot rules, linters, branch and commit naming), explores the code the ticket touches, has agents argue 2-4 competing approaches against the code and external references (docs, RFCs, known patterns), and writes .plans/<ticket>-<goal>.md with the problem, cause, requirements, findings, the approach options compared and the decision, the chosen approach, todos, caveats, other factors, impact, regression risk, QA notes, code review notes, conventions, open questions, in three parts: Part 1, the full implementation plan Claude implements from (complete and concisely worded: overview, reasoning, approach comparison, the chosen approach in full, code snippets, schema, API contracts, diagrams and the evidence behind every claim); Part 2, the ticket description: a concise implementation plan derived from Part 1; Part 3, the summary: a shorter version of Part 2. Parts 2 and 3 stand alone, with no plan ids or pointers to other parts. `refine` narrows it down with the developer's feedback and '>>' comments, including choosing, adding or challenging an approach option; `report` opens the whole plan as an HTML page to comment on and approve; `approve` makes it final and reopens that page pre-approved, to keep, comment on or withdraw before implementing. `implement` then builds it todo by todo, halting to ask when the plan and the code disagree, and opens an HTML report: what was done, requirement coverage in percent, the diff with highlighted change blocks and line comments, history, before/after behaviour, risks and suggestions to feed back into the plan. `regenerate` rebuilds that report after the code changed (review fixes, manual edits, more iterations) as a new revision beside the old one, with what changed since the last report. Any language or framework. Bugfix, refactor, feature, task or cleanup.
+argument-hint: "<ticket> [--quick|--deep] [requirements on the next lines | file | URL] | refine <ticket> [compare] [--approve] [feedback] | report <ticket> | approve <ticket> | implement <ticket> [--commit] [--quick] | regenerate <ticket> | show <ticket> | list  [-- instructions]"
 disable-model-invocation: true
 allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/scan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/plan.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/report.py *) Bash(git rev-parse *) Bash(git log *) Bash(git show *) Bash(git grep *) Bash(git ls-files *) Bash(git status *) Bash(git diff *) Bash(git branch *) Bash(git blame *) Bash(glab issue view *) Bash(gh issue view *) Bash(ls *) Read Grep Glob WebFetch WebSearch Write(**/.plans/**) Edit(**/.plans/**)
 ---
@@ -32,6 +32,7 @@ Read the first word of the arguments:
 | `report` | **report** | Write and open the plan review page: the whole plan in the browser, to comment on, choose an option, and approve or request changes |
 | `approve` | **approve** | Final check, mark `approved`, copy Part 3 + Part 2 (the ticket body), and open the review page pre-approved |
 | `implement` | **implement** | Build the approved plan todo by todo, halt and ask on blockers, verify, then write and open the HTML report |
+| `regenerate` (or `regen`) | **regenerate** | The code changed after the report: re-verify, update the report data, and write the next revision of the report, with what changed since the last one. Never changes application code |
 | `show` | show | `plan.py find` + `plan.py options`: status, options and decision: no changes |
 | `list` | list | `plan.py list`: every plan, newest first |
 
@@ -166,8 +167,9 @@ file with Write, keeping the front matter. The format, rules and a full example 
 own `# Part N · ...` heading:
 
 **Part 1 · Implementation plan**: the complete plan. `implement` works from it, so it must hold
-up without you: a clear overview, the reasoning, the comparison, code snippets and proof, written
-short (see **Short by default** below).
+up without you: a clear overview, the reasoning, the full comparison, code snippets and proof.
+Part 1 is never summarised: tight wording, complete content (see **Concise wording, complete
+detail** below).
 1. **Overview / problem**: who is affected and what they see, how the flow works today, what
    changes, and how the pieces fit, in a few short paragraphs or bullets.
 2. **Cause / why**
@@ -179,8 +181,22 @@ short (see **Short by default** below).
 6. **Approach options**: the **Decision** line, a comparison table, and one `### A · Name` block
    per option (source, idea, design and logic, lands in, for, against, external reference, size,
    verdict).
-7. **Approach**: the chosen option in full: the pattern, the logic step by step with a **code
-   outline**, new names, data and contracts; what is out of scope.
+7. **Approach**: the chosen option **in full**, the section `implement` leans on most. Never cut it
+   down to a summary:
+   - **Pattern and fit:** the pattern, which existing code it follows or reuses (`path:line`), and
+     why it fits this codebase.
+   - **How it works, step by step:** the flow from trigger to result (request → controller →
+     service → job → storage, or the UI flow), each step naming its class, method and file, with a
+     **code outline** of the key parts.
+   - **Components:** each new or changed class, module, endpoint or component: its responsibility,
+     public interface (signatures), inputs and outputs.
+   - **Data and contracts:** DB schema and migrations, API request and response shapes with
+     examples and errors, events or job payloads, where each value comes from.
+   - **Diagram** when more than two pieces interact (a small Mermaid or text sequence or data-flow
+     diagram).
+   - **Errors, edge cases and limits:** failures, retries, timeouts, batching, permissions,
+     performance.
+   - **Out of scope:** what this deliberately doesn't do.
 8. **Todos**: `- [ ] **T1 · Title** (`path`): what, how, done when. Tests: `path` (new|update):
    what it checks. Covers R1.` Non-trivial todos carry a **code sketch** indented under them:
    today (cite the evidence), then the shape after. Order them so the build stays green after each.
@@ -212,22 +228,20 @@ intro, and nobody has Part 1 open next to them. So:
   Part 2 or 3 refer to ids or other parts, or when Part 3 is not shorter than Part 2.
 
 The rules that matter most:
-- **Short by default, detailed where it matters.** The developer reads the plan, refines it, and
-  reads it again, often several times, so every part must be quick to read and understand.
-  - Write bullets and short sentences: one fact per line, no narrative, no repetition, no filler
-    ("it is worth noting", "in order to"). Say a thing once, in the section it belongs to.
-  - Be concise but descriptive and accurate: exact names, paths, values and behaviour, not vague
-    summaries.
-  - Expand only what the build depends on and is easy to get wrong: **DB schema** (tables,
-    columns, types, indexes, migrations), **API contracts** (endpoints, request and response shapes,
-    errors, examples), **data flow or sequence diagrams** (a small Mermaid or text diagram),
-    state machines, and the core algorithm. These get full detail.
-  - Everything else (context, options, caveats, risks, QA) stays tight. A section that needs more
-    than a screen is probably saying things twice.
-  - **Refine rewrites in place; it never appends.** Fold each answer into the section it belongs
-    to, replace text that is no longer true, and remove what was settled. A refined plan is no
-    longer than it needs to be; it doesn't grow by a story per refine. Explain what changed in the
-    chat and in one Revision log line, not in the plan's body.
+- **Concise wording, complete detail.** The developer reads the plan, refines it and reads it
+  again, so it must be quick to read, without losing anything the build needs.
+  - **Wording:** bullets and short sentences, one fact per line, each thing said once, no filler
+    ("it is worth noting", "in order to"). Exact names, paths, values and behaviour, never vague.
+  - **Part 1 keeps every detail.** Approach, Approach options, Evidence and Todos (with their code
+    sketches) are written in full, and DB schema, API contracts, diagrams, state machines and the
+    core algorithm get the most room. Concise means cutting repetition and narrative, never
+    content. If Part 1 reads like a summary, it's wrong.
+  - **The short versions are Parts 2 and 3.** Narrative sections of Part 1 (overview, cause,
+    caveats, other factors, impact, regression, review notes) stay tight.
+  - **Refine rewrites in place; it never appends a story.** Fold each answer into the section it
+    belongs to and replace what is no longer true. Never drop Part 1 detail that is still true while
+    refining, and never shorten the Approach to make room. Explain what changed in the chat and in
+    one Revision log line.
 - **Evidence over assumption.** Every claim about the code cites `path:line` or a function name you
   read, and the ones the plan depends on are in **Evidence** with the actual code. Copy excerpts
   from the files; never retype them from memory. Label anything you could not confirm as
@@ -394,6 +408,30 @@ Follow [references/implement.md](references/implement.md) step by step. In short
 8. Reply with the summary report.py printed, the report path, and how to apply suggestions: Apply or
    Skip in the report, then paste its **Copy refine command**; or tick them in the plan and run
    refine. Then approve and implement again.
+
+## Mode: regenerate (the report again, after the code changed)
+
+For when the implemented code moved on after the report: review fixes, manual edits, another
+iteration. Follow [references/implement.md](references/implement.md#regenerating-the-report). In short:
+
+1. `python3 ${CLAUDE_SKILL_DIR}/scripts/report.py <ticket> --changes`. It lists the files that are
+   new, updated or reverted since the run's latest report, and writes nothing. ERROR (no report
+   yet): say so and suggest `implement`. "NONE": say the code is the same and ask whether to
+   regenerate anyway (for report text only).
+2. Read those files' diffs (`git diff <base> -- <file>`) and the plan's Part 1. Don't change
+   application code, and don't tick, halt or finish: this mode only reports.
+3. Re-run the verification commands from the last report, plus the tests of the changed files.
+4. Update `.plans/.context/report-<ticket>.json` (start from it; if it's gone, from the latest
+   `.plans/reports/<ticket>-run<N>*.json`): requirement status and evidence, tests, behaviour,
+   verification, comments on the new lines (old anchors that moved are warnings to fix), risks,
+   and suggestions (keep ids; new ones take the next free `S<n>`). Write **`changes_since`**: what
+   changed in the code since the last report, and why. Code that goes beyond the plan's todos is a
+   deviation: add it to `deviations` with `todo: null`.
+5. `python3 ${CLAUDE_SKILL_DIR}/scripts/report.py <ticket> --regenerate`. Fix the errors and
+   warnings. It writes `.plans/reports/<ticket>-run<N>-r<K>.html` (earlier revisions are kept),
+   opens it, and logs it in the plan.
+6. Reply with the summary it printed (it starts with what changed since the last report) and the
+   report path. If the changes go beyond the plan, suggest `refine` so the plan matches the code.
 
 **Suggestions in refine:** `plan.py feedback` lists approved suggestions that aren't todos yet. Turn
 each one into a todo (`From S1 (run N).`) and mark its line `→ T6`. `approve` refuses while any is

@@ -51,13 +51,13 @@ Every step updates the same file, `.plans/<ticket>-<goal>.md`, and ends with a s
 - **Overview / problem** (a deep overview), **Cause / why** (with `path:line` evidence), **Requirements** as testable criteria, and **What the code does today**.
 - **Evidence**: the proof, numbered E1, E2...: code excerpts at `path:line`, the commits that explain them, the tests that pin today's behaviour, and external references. The other sections cite them, and `implement` re-checks them before it edits.
 - **Approach options**: 2-4 competing approaches compared side by side. Each one has its design pattern and logic, evidence for and against from your code, external references, size, risk and a verdict. The section ends with the **Decision**.
-- **Approach**: the chosen option in full, with a code outline, and what is out of scope.
+- **Approach**: the chosen option in full: pattern and fit, how it works step by step, components and interfaces, schema and API contracts, a diagram, errors and edge cases, with a code outline, and what is out of scope.
 - **Todos**: ordered, specific, tied to requirements, each naming the files it changes **and the tests that prove it**, with a code sketch (today → after) for the non-trivial ones. Every requirement must be covered by a test, and approval is blocked until it is.
 - **Caveats**, **Other factors** (performance, security, i18n...), **Impact** and **Regression risk**.
 - **QA notes**, **Code review notes**, **Conventions to follow** and **Open questions**.
 - Then **Part 2 · Ticket description**: a concise implementation plan derived from Part 1 (goal, context, approach, numbered steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions with a recommendation).
 - **Part 3 · Summary**: the shorter version of Part 2.
-- Every part is short by default: bullets, one fact per line, full detail only for DB schema, API contracts and diagrams. Refine rewrites in place rather than appending.
+- Concise wording, complete detail: bullets, one fact per line. Part 1 is never a summary; its Approach is written in full (flow step by step, components, schema, API contracts, diagrams, errors). Parts 2 and 3 are the short versions.
 - Parts 2 and 3 stand alone: no plan ids (R1, T1, E1, Q1), no rejected options, no pointers to other parts. The checker warns if they slip in.
 - Then a **Revision log**.
 
@@ -177,6 +177,7 @@ Run it from the project the ticket is for. Plugin installs type `/ticket-plan:ti
 | `/ticket-plan implement <ticket>` | Build the approved plan, then open the implementation report |
 | `/ticket-plan implement <ticket> --commit` | The same, with one commit per todo in your team's commit style |
 | `/ticket-plan implement <ticket> --quick` | Skip the independent review agent at the end |
+| `/ticket-plan regenerate <ticket>` | The code changed after the report: re-verify and write the next revision of the report, with what changed since the last one |
 | `/ticket-plan show <ticket>` | Status, options and the decision, with no changes |
 | `/ticket-plan list` | Every plan in `.plans/` |
 | `... -- <instructions>` | Extra instructions for any step, for example `-- focus on the API; the UI is another ticket` |
@@ -290,6 +291,14 @@ format is in [references/plan-review.md](references/plan-review.md).
 ```
 
 `refine` turns each approved suggestion into a todo and marks it `→ T6`. Approval is blocked until every approved suggestion has a todo. Then `approve` and `implement` again: run 2 starts from the same base, so its report shows the whole change.
+
+**Regenerating the report:** when the code moves on after the report (review fixes, your own edits, another iteration), run:
+
+```text
+/ticket-plan regenerate 482
+```
+
+Claude lists what changed since the last report (`report.py 482 --changes`), re-runs the checks, updates the report data and writes the next revision, `.plans/reports/482-run1-r2.html`. Earlier revisions are kept. The new one opens with a **Since the last report** panel: what changed and why, the files that are new, updated or reverted, coverage and other numbers before → after, and the requirements, checks and suggestions that moved. Lines that are new since the last report are marked in the diff, and **Updates only** (`u`) hides the files that didn't change. It never changes code or the plan's status.
 
 ## Samples
 

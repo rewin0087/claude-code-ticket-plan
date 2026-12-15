@@ -137,6 +137,39 @@ To halt:
      command**, or tick them under the Implementation log in the plan and run
      `/ticket-plan refine <ticket>`. Then approve, then implement again.
 
+## Regenerating the report
+
+`/ticket-plan regenerate <ticket>` is for when the code changed after the report was written: review
+fixes, manual edits, another iteration on the branch. It reports; it never changes application
+code, and it doesn't tick, halt or finish.
+
+1. **What changed:** `report.py <ticket> --changes` compares the working tree with the run's latest
+   report (still against the plan's base commit) and lists each file as `NEW`, `UPDATED` or
+   `REVERTED`, with how many of its changed lines are new. It writes nothing.
+2. **Read the changes:** `git diff <base> -- <file>` for each listed file. Check them against the
+   plan's todos and requirements, and the house rules.
+3. **Verify again:** re-run the checks from the last report's `verification`, and the tests of the
+   changed files. A check that used to pass and now fails is the headline of `changes_since`.
+4. **Update the data** in `.plans/.context/report-<ticket>.json` (if it's gone, start from the
+   latest `.plans/reports/<ticket>-run<N>*.json`). Change only what the new code changes:
+   - `changes_since` (required here): what changed since the last report, and why;
+   - requirements: status, percent, evidence and tests;
+   - behaviour, design, edge cases, holes, pitfalls;
+   - `comments`: move the ones whose lines moved (report.py warns), add ones for the new lines, drop
+     the ones about code that's gone;
+   - `suggestions`: keep the ids of the ones that still stand, drop the done ones, and give new ones
+     the next free `S<n>`, so the decisions made in the browser still match;
+   - code beyond the plan's todos: a `deviations` entry with `todo: null`.
+5. **Build it:** `report.py <ticket> --regenerate`. It writes the next revision,
+   `.plans/reports/<ticket>-run<N>-r<K>.html`, next to the earlier ones, and adds a
+   **Since the last report** panel: what you wrote in `changes_since`, the files that are new,
+   updated or reverted, coverage, todos, +/- and comments before → after, the requirements and
+   checks that moved, and the suggestions added or dropped. In the diff, the lines that are new
+   since the last report are marked, and **Updates only** (`u`) hides the unchanged files.
+   The plan's Implementation log gets a `Report regenerated` line, and any new suggestions.
+6. **Reply** with the summary it printed and the path. If the code now does more or less than the
+   plan says, suggest `/ticket-plan refine <ticket>` so the plan matches it.
+
 ## Suggestions back into the plan (refine)
 
 `plan.py feedback` lists approved suggestions (ticked `- [x] S1` lines, or the ones named in a pasted

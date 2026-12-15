@@ -7,16 +7,17 @@ goal of the change in kebab-case (`.plans/482-return-whole-order-with-every-line
 
 ## Three parts
 
-**Every part is short by default.** Bullets and short sentences, one fact per line, each thing said
-once, exact names and values. Only DB schema, API contracts, diagrams (data flow, sequence, state)
-and the core algorithm get full detail. Refine rewrites in place, so the plan doesn't grow with each
-round.
+**Concise wording, complete detail.** Bullets and short sentences, one fact per line, each thing
+said once, exact names and values. Part 1 is never a summary: the Approach, the options, the
+evidence and the todos are written in full, and DB schema, API contracts and diagrams get the most
+room. Parts 2 and 3 are the short versions. Refine rewrites in place, so the plan doesn't grow a
+story per round, but it never drops Part 1 detail that is still true.
 
 Every plan has three parts, each under a `# Part N · ...` heading, then the logs:
 
 | Part | For | What it is |
 |---|---|---|
-| **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan, written short: an overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
+| **Part 1 · Implementation plan** | Claude, implementing it; the developer and reviewer, checking it | The complete plan, never summarised: an overview, the reasoning, the approach comparison, **code snippets** (the code it relies on, and a sketch of each change), and the **Evidence** behind every claim. Detailed enough to implement without guessing. |
 | **Part 2 · Ticket description** | The ticket body | A concise implementation plan derived from Part 1: goal, context, approach, numbered implementation steps with files and tests, contract, acceptance criteria, risks, QA, out of scope, open questions. Short and accurate, with every detail that matters. |
 | **Part 3 · Summary** | The intro | The shorter version of Part 2, under ~200 words: the first thing anyone reads. |
 | **Logs** | Everyone | The Implementation log and the Revision log, written by the scripts. |
@@ -65,7 +66,7 @@ their first words, so "## Cause" and "## Root cause" both count.
 | What the code does today | Entry point → flow → output, each hop as `path:line`; the tests that cover it; the closest similar code. Cites the evidence (E1) | 3-10 bullets |
 | Evidence | The proof, numbered `E1`, `E2`...: code excerpts at `path:line` (short fenced snippets), the commits that explain them, tests that pin today's behaviour, external references. Other sections cite them | 3-10 items |
 | Approach options | `**Decision:** B · Name: why (chosen by agents, v1)`, a comparison table, then `### A · Name` per option with Source, Idea, Design and logic, Lands in, For, Against, External reference, Size, Verdict. See [approach-options.md](approach-options.md) | 2-4 options |
-| Approach | The chosen option in full: pattern, logic step by step, new names, data and contracts, with a code outline; **Out of scope** | 4-12 bullets + code |
+| Approach | The chosen option in full: pattern and fit, how it works step by step (each step's class, method, file) with a code outline, components and their interfaces, data and contracts (schema, API shapes, examples), a diagram when several pieces interact, errors, edge cases and limits; **Out of scope** | as long as it needs: never a summary |
 | Todos | `- [ ] **T1 · Title** (`path`): what and how. Done when ... Tests: `path` (new\|update): what it checks. Covers R1.` Non-trivial todos carry a code sketch (today → after), indented under them | 3-12 items |
 | Caveats | Migrations, backfills, config / env vars / flags, deploy order, breaking contracts, limits | bullets or `None.` |
 | Other factors | Performance, security, permissions, i18n, accessibility, observability, dependencies, other teams | bullets or `None.` |

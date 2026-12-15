@@ -338,6 +338,15 @@ tr.blkhead td { padding: 3px 10px; font: 600 11.5px var(--sans); letter-spacing:
 tr.blkhead .bk { display: inline-block; padding: 0 7px; border-radius: 999px; color: #fff; background: var(--bk); text-transform: uppercase; font-size: 10.5px; margin-right: 6px; }
 tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
 .blocks-off tr.blkhead { display: none; }
+/* regenerate: what changed since the last report */
+.tag.dl-new { color: var(--praise); border-color: var(--praise); font-weight: 650; }
+.tag.dl-updated { color: var(--suggestion); border-color: var(--suggestion); font-weight: 650; }
+.tag.dl-reverted { color: var(--critical); border-color: var(--critical); font-weight: 650; }
+.fresh-on tr.fresh td.num { background: rgba(25, 113, 194, .2); color: var(--suggestion); font-weight: 700; }
+.fresh-on td.num.fresh { background: rgba(25, 113, 194, .2); color: var(--suggestion); font-weight: 700; }
+.dnum { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0; font-size: 13px; }
+.dnum b { font-variant-numeric: tabular-nums; }
+.dnum .up { color: var(--praise); } .dnum .down { color: var(--critical); }
 
 /* suggestions */
 .sugg { border: 1px solid var(--border); border-left: 4px solid var(--suggestion); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; background: var(--panel); }
@@ -365,6 +374,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
     <button class="btn" data-view="unified">Unified</button>
     <button class="btn" data-view="split">Split</button>
   </div>
+  <button class="btn hide-sm hidden" id="updatesBtn" title="Show only the files that changed since the last report, and mark their new lines (u)">Updates only</button>
   <button class="btn hide-sm" id="blocksBtn" title="Outline each changed block (b)">Blocks</button>
   <button class="btn hide-sm" id="wordDiff" title="Highlight the exact words changed inside each line (w)">Word diff</button>
   <button class="btn hide-sm" id="expandAll" title="Expand / collapse all files (e)">Collapse all</button>
@@ -408,6 +418,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
       <tr><td><kbd>w</kbd></td><td>Toggle word-level highlighting</td></tr>
       <tr><td><kbd>s</kbd></td><td>Toggle unified / split view</td></tr>
       <tr><td><kbd>e</kbd></td><td>Collapse / expand all files</td></tr>
+      <tr><td><kbd>u</kbd></td><td>Only the files changed since the last report (regenerated reports)</td></tr>
       <tr><td><kbd>/</kbd></td><td>Focus the filter</td></tr>
       <tr><td><kbd>t</kbd></td><td>Toggle theme</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>Close dialog / clear filter</td></tr>
@@ -422,6 +433,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
   var META = DATA.meta, FILES = DATA.files || [], R = DATA.report || {}, COV = DATA.coverage || { percent: 0, counts: {} };
   var COMMENTS = R.comments || [], SUGG = R.suggestions || [], REQS = R.requirements || [], TODOS = R.todos || [];
   var TESTS = DATA.tests || { tests: [], covered: [], untested: [], explained: [] };
+  var DELTA = DATA.delta || null, REV = META.revision || 1;
   var KINDS = ["risk", "recommendation", "suggestion", "note", "praise"];
   var KIND_LABEL = { risk: "Risk", recommendation: "Recommendation", suggestion: "Suggestion", note: "Note", praise: "Praise" };
   var STORE_KEY = "ticket-plan:" + META.repo + ":" + META.ticket + ":run" + META.run;
@@ -430,12 +442,14 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
   var store = {};
   try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { store = {}; }
   store.viewed = store.viewed || {}; store.decisions = store.decisions || {};
+  // a regenerated report reopens the files that changed since the last one, even if they were marked viewed
+  if (DELTA && store.rev !== REV) { DELTA.files.forEach(function (f) { delete store.viewed[f.path]; }); store.rev = REV; try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
   function pref(k, v) {
     try { if (v === undefined) return localStorage.getItem("ticket-plan:pref:" + k); localStorage.setItem("ticket-plan:pref:" + k, v); } catch (e) {}
     return null;
   }
-  var state = { view: pref("view") || "unified", wordDiff: pref("worddiff") !== "off", blocks: pref("blocks") !== "off", kindOff: {}, q: "", tab: "files" };
+  var state = { updates: false, view: pref("view") || "unified", wordDiff: pref("worddiff") !== "off", blocks: pref("blocks") !== "off", kindOff: {}, q: "", tab: "files" };
 
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -647,7 +661,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
   $("#tBase").textContent = META.base.short || String(META.base.sha || "").slice(0, 9);
   $("#tBase").title = "Base commit: " + (META.base.subject || META.base.sha);
   $("#topStats").innerHTML = META.stats.files + " files &nbsp;<span class='stat-add'>+" + META.stats.additions + "</span> <span class='stat-del'>−" + META.stats.deletions + "</span>";
-  var pill = $("#runPill"); pill.className = "runpill " + (R.status || "complete"); pill.textContent = "Run " + META.run + " · " + (R.status || "complete") + " · " + COV.percent + "%";
+  var pill = $("#runPill"); pill.className = "runpill " + (R.status || "complete"); pill.textContent = "Run " + META.run + (REV > 1 ? " · rev " + REV : "") + " · " + (R.status || "complete") + " · " + COV.percent + "%";
 
   // ---------- suggestion decisions: apply / skip / comment ----------
   function decision(key) { return store.decisions[key] || {}; }
@@ -723,7 +737,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
     h += '<div class="kv" style="margin-top:10px"><b>Plan</b><span><code>' + esc(META.plan_file) + "</code> · " + esc(META.type) + " · v" + esc(META.version) + " " + esc(META.status) + "</span>" +
       "<b>Branch</b><span><code>" + esc(META.branch) + "</code>" + (META.plan_branch && META.plan_branch !== META.branch ? " (plan: <code>" + esc(META.plan_branch) + "</code>)" : "") + "</span>" +
       "<b>Diff since</b><span>" + commitLink(META.base.sha, META.base.short) + " " + esc(META.base.subject || "") + (META.base.date ? ' <span style="color:var(--muted)">' + esc(META.base.date) + "</span>" : "") + "</span>" +
-      "<b>Generated</b><span>" + esc(META.generated) + " · run " + META.run + "</span></div>";
+      "<b>Generated</b><span>" + esc(META.generated) + " · run " + META.run + (REV > 1 ? " · revision " + REV : "") + (META.head ? " · at <code>" + esc(META.head.slice(0, 9)) + "</code>" : "") + "</span></div>";
     return card("ovCard", "Overview", h, '<span class="st st-' + esc(R.status || "complete") + '">' + esc(R.status || "complete") + "</span>");
   }
   function requirementsCard() {
@@ -822,8 +836,43 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
     }).join("");
     return card("sgCard", "Suggestions", h, '<span class="tag">' + SUGG.length + "</span>");
   }
+  function deltaTag(change, prev) {
+    var label = { "new": "new since rev " + prev, updated: "updated since rev " + prev, reverted: "reverted" }[change] || change;
+    return '<span class="tag dl-' + esc(change) + '" title="Compared with the last report">' + esc(label) + "</span>";
+  }
+  function moved(pair, unit) {
+    var a = pair[0], b = pair[1], d = b - a;
+    return "<b>" + a + (unit || "") + "</b> → <b class='" + (d > 0 ? "up" : d < 0 ? "down" : "") + "'>" + b + (unit || "") + "</b>";
+  }
+  function deltaCard() {
+    if (!DELTA) return "";
+    var P = DELTA.previous, n = DELTA.numbers;
+    var h = '<p class="howto">What changed since <code>' + esc(P.file) + "</code> (revision " + esc(P.revision) + (P.generated ? ", " + esc(P.generated) : "") + (P.head ? ", at <code>" + esc(String(P.head).slice(0, 9)) + "</code>" : "") + "). " +
+      "Lines that are new since then are marked in the diff; <b>Updates only</b> (<kbd>u</kbd>) hides the rest.</p>";
+    if (DELTA.note) h += md(DELTA.note);
+    h += '<div class="dnum"><span>Coverage ' + moved(n.coverage, "%") + "</span><span>Todos done " + moved(n.todos_done) + "</span><span>Files " + moved(n.files) +
+      '</span><span><span class="stat-add">+</span> ' + moved(n.additions) + '</span><span><span class="stat-del">−</span> ' + moved(n.deletions) + "</span><span>Line comments " + moved(n.comments) + "</span></div>";
+    h += DELTA.files.length ? '<table class="grid"><thead><tr><th>File</th><th>Change</th><th>Before</th><th>Now</th></tr></thead><tbody>' + DELTA.files.map(function (f) {
+      var side = function (x) { return x ? "<span class='stat-add'>+" + x.additions + "</span> <span class='stat-del'>−" + x.deletions + "</span>" : '<span style="color:var(--muted)">not in the diff</span>'; };
+      return "<tr><td>" + locLink(f.path, null, f.change === "reverted") + "</td><td>" + deltaTag(f.change, P.revision) + (f.fresh ? ' <span style="font-size:12px;color:var(--muted)">' + f.fresh + " new line" + (f.fresh > 1 ? "s" : "") + "</span>" : "") +
+        "</td><td>" + side(f.before) + "</td><td>" + side(f.after) + "</td></tr>";
+    }).join("") + "</tbody></table>" : '<div style="color:var(--muted)">No code changes: only the report text changed.</div>';
+    if (DELTA.unchanged) h += '<div style="font-size:12.5px;color:var(--muted);margin-top:4px">' + DELTA.unchanged + " file" + (DELTA.unchanged > 1 ? "s" : "") + " unchanged.</div>";
+    if (DELTA.requirements.length) h += "<h3>Requirements that moved</h3>" + '<table class="grid"><tbody>' + DELTA.requirements.map(function (r) {
+      var st = function (s, p) { return s ? '<span class="st st-' + esc(s) + '">' + esc(s.replace("_", " ")) + "</span> " + (p != null ? p + "%" : "") : '<span style="color:var(--muted)">new</span>'; };
+      return '<tr><td><span class="tag req" data-req="' + esc(r.id) + '">' + esc(r.id) + "</span></td><td>" + st(r.before, r.before_percent) + " → " + st(r.after, r.after_percent) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+    var sg = DELTA.suggestions;
+    if (sg.added.length || sg.dropped.length) h += "<h3>Suggestions</h3><div>" + (sg.added.length ? "New: " + sg.added.map(function (i) { return '<span class="chiplink" data-gosugg="' + esc(i) + '">' + esc(i) + "</span>"; }).join(" ") : "") +
+      (sg.dropped.length ? (sg.added.length ? " · " : "") + "Dropped: " + sg.dropped.map(esc).join(", ") : "") + "</div>";
+    if (DELTA.verification.length) h += "<h3>Checks that changed</h3>" + '<table class="grid"><tbody>' + DELTA.verification.map(function (c) {
+      return "<tr><td><code>" + esc(c.command) + "</code></td><td>" + (c.before ? '<span class="st st-' + esc(c.before) + '">' + esc(String(c.before).replace("_", " ")) + "</span>" : '<span style="color:var(--muted)">new</span>') +
+        ' → <span class="st st-' + esc(c.after) + '">' + esc(String(c.after).replace("_", " ")) + "</span></td></tr>";
+    }).join("") + "</tbody></table>";
+    return card("dlCard", "Since the last report", h, '<span class="tag">' + DELTA.files.length + " file" + (DELTA.files.length === 1 ? "" : "s") + " changed</span>");
+  }
   function renderOverview() {
-    $("#overview").innerHTML = overviewCard() + requirementsCard() + todosCard() + behaviourCard() + historyCard() + designCard() +
+    $("#overview").innerHTML = deltaCard() + overviewCard() + requirementsCard() + todosCard() + behaviourCard() + historyCard() + designCard() +
       testsCard() + verificationCard() + risksCard() + suggestionsCard();
   }
 
@@ -864,7 +913,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
         var cls = l.t === "add" ? "add" : l.t === "del" ? "del" : "ctx";
         var here = (l.n != null ? idx.lines["new:" + l.n] || [] : []).concat(l.o != null && l.t === "del" ? idx.lines["old:" + l.o] || [] : []);
         var inR = commentsFor(f.path).some(function (c) { return visibleComment(c) && (l.n != null && inRange(c, "new", l.n) || l.o != null && l.t === "del" && inRange(c, "old", l.o)); });
-        tbody.appendChild(el("tr", { class: cls + (inR ? " hl" : "") + (here.length ? " hasc" : "") + blockClass(f, l, L[i - 1], L[i + 1]) },
+        tbody.appendChild(el("tr", { class: cls + (inR ? " hl" : "") + (here.length ? " hasc" : "") + (l.f ? " fresh" : "") + blockClass(f, l, L[i - 1], L[i + 1]) },
           numTd(l.o) + numTd(l.n) + signHtml(l, cls) + '<td class="code">' + codeHtml(l, f.language) + "</td>"));
         if (here.length) { var r = crow(here, 4); if (r) tbody.appendChild(r); }
       });
@@ -891,24 +940,25 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
         here = here.filter(function (c, k, a) { return a.indexOf(c) === k; });
         var bc = b == null ? "" : " blk blk-" + f.blocks[b].kind + (pb !== b ? " bstart" : "") + (nb !== b ? " bend" : "");
         tbody.appendChild(el("tr", { class: (here.length ? "hasc" : "") + bc },
-          '<td class="num ' + lc + '">' + (Lh ? Lh.o : "") + '</td><td class="code ' + lc + '">' + (Lh ? codeHtml(Lh, f.language) : "") + "</td>" +
-          '<td class="num ' + rc + '">' + (Rh ? Rh.n : "") + '</td><td class="code ' + rc + '">' + (Rh ? codeHtml(Rh, f.language) : "") + "</td>"));
+          '<td class="num ' + lc + (Lh && Lh.f && Lh.t === "del" ? " fresh" : "") + '">' + (Lh ? Lh.o : "") + '</td><td class="code ' + lc + '">' + (Lh ? codeHtml(Lh, f.language) : "") + "</td>" +
+          '<td class="num ' + rc + (Rh && Rh.f && Rh.t === "add" ? " fresh" : "") + '">' + (Rh ? Rh.n : "") + '</td><td class="code ' + rc + '">' + (Rh ? codeHtml(Rh, f.language) : "") + "</td>"));
         if (here.length) { var c = crow(here, 4); if (c) tbody.appendChild(c); }
       });
     });
   }
-  function fileVisible(f) { return !state.q || f.path.toLowerCase().indexOf(state.q) >= 0 || commentsFor(f.path).some(visibleComment); }
+  function fileVisible(f) { if (state.updates && !f.delta) return false; return !state.q || f.path.toLowerCase().indexOf(state.q) >= 0 || commentsFor(f.path).some(visibleComment); }
   var collapsed = {};
   FILES.forEach(function (f) { collapsed[f.path] = !!(store.viewed[f.path] || f.generated || f.binary); });
   function renderFiles() {
     var root = $("#files"); root.innerHTML = "";
-    root.className = state.blocks ? "blocks-on" : "blocks-off";
+    root.className = (state.blocks ? "blocks-on" : "blocks-off") + (DELTA ? " fresh-on" : "");
     root.appendChild(el("div", { class: "wdlegend" },
       "<span><span class='sw' style='background:var(--add-bg);box-shadow:inset 3px 0 0 var(--add-word)'></span>added block</span>" +
       "<span><span class='sw' style='background:var(--del-bg);box-shadow:inset 3px 0 0 var(--del-word)'></span>removed block</span>" +
       "<span><span class='sw' style='background:var(--panel-2);box-shadow:inset 3px 0 0 var(--chg)'></span>changed block</span>" +
       "<span>Inside a line: <code class='wd wd-add'>added</code> <code class='wd wd-del'>removed</code> <code class='wd wd-chg-old'>old</code>→<code class='wd wd-chg-new'>new</code></span>" +
-      "<span><kbd>b</kbd> blocks · <kbd>w</kbd> words</span>"));
+      (DELTA ? "<span><span class='sw' style='background:rgba(25,113,194,.2)'></span>new since rev " + esc(DELTA.previous.revision) + "</span>" : "") +
+      "<span><kbd>b</kbd> blocks · <kbd>w</kbd> words" + (DELTA ? " · <kbd>u</kbd> updates only" : "") + "</span>"));
     var shown = 0;
     FILES.forEach(function (f) {
       if (!fileVisible(f)) return;
@@ -919,7 +969,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
       box.appendChild(el("div", { class: "fhead" },
         '<span class="chev">▾</span><span class="status">' + esc(f.status) + "</span>" +
         '<span class="fpath">' + (f.status === "renamed" && f.old_path !== f.new_path ? esc(f.old_path) + " → " : "") + esc(f.path) + "</span>" +
-        (f.generated ? '<span class="tag">generated</span>' : "") +
+        (f.generated ? '<span class="tag">generated</span>' : "") + (DELTA && f.delta ? deltaTag(f.delta, DELTA.previous.revision) : "") +
         ((f.blocks || []).length ? '<span class="tag" title="Changed blocks">' + f.blocks.length + " block" + (f.blocks.length > 1 ? "s" : "") + "</span>" : "") +
         (vis.length ? '<span class="badge sev-' + worst(vis) + '">' + vis.length + " comment" + (vis.length > 1 ? "s" : "") + "</span>" : "") +
         "<span style='font-family:var(--mono);font-size:12px'><span class='stat-add'>+" + f.additions + "</span> <span class='stat-del'>−" + f.deletions + "</span></span>" +
@@ -941,7 +991,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
       box.appendChild(body);
       root.appendChild(box);
     });
-    if (!shown) root.appendChild(el("div", { class: "empty-state" }, FILES.length ? "No files match the filter." : "No code changes since the base commit."));
+    if (!shown) root.appendChild(el("div", { class: "empty-state" }, state.updates ? "No file changed since the last report." : FILES.length ? "No files match the filter." : "No code changes since the base commit."));
     $("#expandAll").textContent = FILES.some(function (f) { return !collapsed[f.path]; }) ? "Collapse all" : "Expand all";
   }
 
@@ -959,6 +1009,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
         var vis = commentsFor(f.path).filter(visibleComment);
         return '<div class="side-item' + (store.viewed[f.path] ? " resolved" : "") + '" data-file="' + esc(f.path) + '" title="' + esc(f.path) + '"><span class="path"><bdi>' + esc(f.path) + "</bdi></span>" +
           (vis.length ? '<span class="badge cnt sev-' + worst(vis) + '">' + vis.length + "</span>" : "") +
+          (f.delta ? '<span class="tag dl-' + esc(f.delta) + '" title="' + esc(f.delta) + ' since the last report">' + (f.delta === "new" ? "new" : "upd") + "</span>" : "") +
           "<span class='counts'><span class='stat-add'>+" + f.additions + "</span> <span class='stat-del'>−" + f.deletions + "</span></span></div>";
       }).join("") || '<div class="empty-state">No files.</div>';
     } else if (state.tab === "comments") {
@@ -1040,9 +1091,12 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
 
   // ---------- markdown export (for the MR or the ticket) ----------
   function reportMd() {
-    var s = "## Implementation: " + META.ticket + " " + META.title + "\n\n**Run " + META.run + "** · " + (R.status || "complete") + " · requirements covered: **" + COV.percent + "%** · todos " + META.todos_done + "/" + META.todos_total + "\n\n";
+    var s = "## Implementation: " + META.ticket + " " + META.title + "\n\n**Run " + META.run + (REV > 1 ? " · revision " + REV : "") + "** · " + (R.status || "complete") + " · requirements covered: **" + COV.percent + "%** · todos " + META.todos_done + "/" + META.todos_total + "\n\n";
     if (R.headline) s += R.headline + "\n\n";
     if (R.overview) s += R.overview + "\n\n";
+    if (DELTA) s += "### Since revision " + DELTA.previous.revision + "\n\n" + (DELTA.note ? DELTA.note + "\n\n" : "") +
+      (DELTA.files.length ? DELTA.files.map(function (f) { return "- `" + f.path + "` " + f.change; }).join("\n") : "- No code changes") +
+      "\n- Coverage " + DELTA.numbers.coverage[0] + "% → " + DELTA.numbers.coverage[1] + "%\n\n";
     s += "### Requirements\n\n| ID | Status | Why |\n|---|---|---|\n" + REQS.map(function (r) { return "| " + r.id + " | " + r.status.replace("_", " ") + (r.status === "partial" ? " " + r.percent + "%" : "") + " | " + String(r.reason || "").replace(/\|/g, "\\|").replace(/\n/g, " ") + " |"; }).join("\n") + "\n\n";
     s += "### Tests\n\n" + (TESTS.tests.length ? TESTS.tests.map(function (t) { return "- `" + t.path + "` (" + t.status + ")"; }).join("\n") : "- No test file changed") + "\n" +
       (TESTS.untested.length ? "\nChanged without a test: " + TESTS.untested.map(function (p) { return "`" + p + "`"; }).join(", ") + "\n" : "") + "\n";
@@ -1097,6 +1151,12 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
   $("#copyRefine").addEventListener("click", function () { var t = refineCommand(); if (!t) { toast(SUGG.length ? "Choose Apply or Skip on a suggestion first" : "No suggestions in this report"); return; } copy(t); });
   $("#copyMd").addEventListener("click", function () { copy(reportMd()); });
   $("#blocksBtn").addEventListener("click", function () { setBlocks(!state.blocks); });
+  function setUpdates(on) {
+    if (!DELTA) return;
+    state.updates = on; $("#updatesBtn").classList.toggle("active", on);
+    renderAll(false); toast(on ? "Only the files changed since revision " + DELTA.previous.revision : "All files");
+  }
+  $("#updatesBtn").addEventListener("click", function () { setUpdates(!state.updates); });
   $("#wordDiff").addEventListener("click", function () { setWordDiff(!state.wordDiff); });
   $("#expandAll").addEventListener("click", toggleAll);
   $("#themeBtn").addEventListener("click", toggleTheme);
@@ -1119,6 +1179,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
     else if (k === "w") setWordDiff(!state.wordDiff);
     else if (k === "s") setView(state.view === "split" ? "unified" : "split");
     else if (k === "e") toggleAll();
+    else if (k === "u" && DELTA) setUpdates(!state.updates);
     else if (k === "t") toggleTheme();
     else if (k === "/") { e.preventDefault(); $("#search").focus(); }
     else if (k === "?") $("#help").classList.toggle("show");
@@ -1131,6 +1192,7 @@ tr.blkhead .bkm { color: var(--muted); font-weight: 500; }
   $$("[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === state.view); });
   $("#wordDiff").classList.toggle("active", state.wordDiff);
   $("#blocksBtn").classList.toggle("active", state.blocks);
+  if (DELTA) $("#updatesBtn").classList.remove("hidden");
   renderOverview();
   renderAll(false);
 })();

@@ -1,13 +1,25 @@
 # Changelog
 
+## 1.4.0
+
+- **`/ticket-plan regenerate <ticket>`** (or `regen`): rebuild the implementation report after the code changed (review fixes, manual edits, more iterations).
+  - It writes the next revision, `.plans/reports/<ticket>-run<N>-r<K>.html`, and keeps the earlier ones.
+  - A **Since the last report** panel: the new `changes_since` note, files new, updated or reverted, coverage, todos, +/- and comments before → after, requirements and checks that moved, suggestions added or dropped.
+  - Lines that are new since the last report are marked in the diff. **Updates only** (`u`) hides the unchanged files, and files that changed reopen even if they were marked viewed.
+  - The plan's Implementation log gets a `Report regenerated` line. It never changes code or the plan's status.
+- **`report.py <ticket> --changes`** lists what changed since the run's latest report, without writing anything. **`report.py <ticket> --regenerate`** builds the next revision.
+
 ## 1.3.0
 
 - **Parts are isolated.** Part 1 is the complete plan. Part 2 is derived from it, and Part 3 from Part 2. Each stands alone.
 - **Part 2 uses an implementation-plan format:** Goal, Context, Approach (the decision only), numbered Implementation steps with files and tests, Contract, Acceptance criteria, Risks, QA, Out of scope, Open questions (question + recommendation).
 - **Part 3 is the shorter version of Part 2.**
-- **Short by default, detailed where it matters.** Every part uses bullets and short sentences, one fact per line, with each thing said once. Only DB schema, API contracts, diagrams and the core algorithm get full detail.
-- **Refine rewrites in place and never appends,** so the plan doesn't grow with each round. What changed goes in the chat and the Revision log.
-- **Length checks count prose only** (code blocks, contracts and schema don't count). The checker warns when Part 1 has more than 3000 words of prose, or one of its sections has more than 600.
+- **Concise wording, complete detail.** Bullets and short sentences, one fact per line, with each thing said once. Part 1 is never a summary: the Approach, options, evidence and todos are written in full, and DB schema, API contracts and diagrams get the most room. Parts 2 and 3 are the short versions.
+- **The Approach is spelled out in full:** pattern and fit, how it works step by step, components and their interfaces, data and contracts, a diagram, errors and edge cases, and what's out of scope.
+- **Refine rewrites in place and never appends,** but never drops Part 1 detail that is still true.
+- **Length checks count prose only** (code blocks don't count).
+  - The checker caps only the narrative sections (overview, cause, caveats...) at 600 words.
+  - It warns when the Approach reads like a summary.
 - **The checker warns** when Part 2 or Part 3 use plan ids (R1, T1, E1, Q1) or point at another part, and when Part 3 isn't shorter than Part 2.
 
 ## 1.2.0
